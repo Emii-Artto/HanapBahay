@@ -61,6 +61,12 @@ public class DealService extends BaseService {
 			message = "A new deal must be Pending or Completed.";
 			return false;
 		}
+		// the property must accept this way of paying
+		if (!property.acceptsPayment(method)) {
+			message = "\"" + property.getTitle() + "\" does not accept " + method.getMethodName() + ".\n"
+					+ "It accepts: " + property.getPaymentOptionsText() + ".";
+			return false;
+		}
 		// 5.3.6: the same property cannot be offered or sold twice
 		if (property.isSold() || dealDAO.hasActiveDeal(property.getPropertyId())) {
 			message = "\"" + property.getTitle() + "\" already has an active deal or is already sold.";

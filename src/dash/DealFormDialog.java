@@ -7,6 +7,7 @@ import java.util.Calendar;
 import java.util.Date;
 
 import javax.swing.JDialog;
+import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JSpinner;
@@ -36,6 +37,7 @@ public class DealFormDialog extends JDialog {
 	private AppTextField txtPrice;
 	private JSpinner spnDate;
 	private AppComboBox<String> cboStatus;
+	private JLabel lblAccepts; // which payment methods the chosen property accepts
 	private int agentId;
 	private String problem = "";
 	private boolean saved = false;
@@ -54,6 +56,11 @@ public class DealFormDialog extends JDialog {
 		contentPanel.add(lblClient);
 
 		cboClient = new AppComboBox<Client>();
+		cboClient.addActionListener(new ActionListener() {
+			public void actionPerformed(ActionEvent e) {
+				selectClientPayment(); // start with the way this buyer plans to pay
+			}
+		});
 		cboClient.setBounds(24, 36, 416, 34);
 		contentPanel.add(cboClient);
 
@@ -68,6 +75,7 @@ public class DealFormDialog extends JDialog {
 				Property p = (Property) cboProperty.getSelectedItem();
 				if (p != null) {
 					txtPrice.setText(String.format("%.2f", p.getPrice()));
+					lblAccepts.setText("<html>This property accepts:<br>" + p.getPaymentOptionsText() + "</html>");
 				}
 			}
 		});
@@ -100,6 +108,12 @@ public class DealFormDialog extends JDialog {
 		spnDate.setEditor(new JSpinner.DateEditor(spnDate, "yyyy-MM-dd"));
 		spnDate.setBounds(24, 228, 200, 34);
 		contentPanel.add(spnDate);
+
+		lblAccepts = new JLabel(" ");
+		lblAccepts.setFont(Theme.SMALL);
+		lblAccepts.setForeground(Theme.MUTED);
+		lblAccepts.setBounds(240, 222, 200, 40);
+		contentPanel.add(lblAccepts);
 
 		CaptionLabel lblStatus = new CaptionLabel("Deal status *");
 		lblStatus.setBounds(24, 274, 416, 16);
@@ -144,6 +158,7 @@ public class DealFormDialog extends JDialog {
 		for (PaymentMethod m : AppContext.dealService().getPaymentMethods()) {
 			cboMethod.addItem(m);
 		}
+		selectClientPayment();
 		if (cboClient.getItemCount() == 0) {
 			problem = "Please add the buyer in the Clients section first.";
 			return false;
@@ -157,6 +172,19 @@ public class DealFormDialog extends JDialog {
 
 	public String getProblem() {
 		return problem;
+	}
+
+	/** Chooses the chosen buyer's payment plan in the Payment method list (if they have one). */
+	private void selectClientPayment() {
+		Client client = (Client) cboClient.getSelectedItem();
+		if (client == null || client.getPreferredPayment() == null || cboMethod == null) {
+			return;
+		}
+		for (int i = 0; i < cboMethod.getItemCount(); i++) {
+			if (cboMethod.getItemAt(i).getPaymentMethodId() == client.getPreferredPayment().getPaymentMethodId()) {
+				cboMethod.setSelectedIndex(i);
+			}
+		}
 	}
 
 	private void save() {

@@ -10,6 +10,7 @@ import javax.swing.JPanel;
 
 import hanapbahay.AppContext;
 import model.Client;
+import model.PaymentMethod;
 import model.Property;
 import service.ClientService;
 
@@ -27,6 +28,7 @@ public class ClientFormDialog extends JDialog {
 	private AppTextField txtBudget;
 	private AppTextField txtLocation;
 	private AppComboBox<String> cboType;
+	private AppComboBox<PaymentMethod> cboPayment;
 	private int agentId;
 	private Client editing; // null when adding
 	private boolean saved = false;
@@ -93,12 +95,25 @@ public class ClientFormDialog extends JDialog {
 		contentPanel.add(cboType);
 
 		CaptionLabel lblLocation = new CaptionLabel("Preferred location");
-		lblLocation.setBounds(24, 210, 456, 16);
+		lblLocation.setBounds(24, 210, 220, 16);
 		contentPanel.add(lblLocation);
 
 		txtLocation = new AppTextField();
-		txtLocation.setBounds(24, 228, 456, 34);
+		txtLocation.setBounds(24, 228, 220, 34);
 		contentPanel.add(txtLocation);
+
+		CaptionLabel lblPayment = new CaptionLabel("Payment plan");
+		lblPayment.setBounds(260, 210, 220, 16);
+		contentPanel.add(lblPayment);
+
+		// "Any" (id 0) first, then PAG-IBIG, Bank Financing and Spot Cash from the database
+		cboPayment = new AppComboBox<PaymentMethod>();
+		cboPayment.addItem(new PaymentMethod(0, Client.ANY_TYPE, "No preference yet"));
+		for (PaymentMethod method : AppContext.dealService().getPaymentMethods()) {
+			cboPayment.addItem(method);
+		}
+		cboPayment.setBounds(260, 228, 220, 34);
+		contentPanel.add(cboPayment);
 
 		JLabel lblRequired = new JLabel("Fields with * are required. Leave the location empty for any location.");
 		lblRequired.setFont(Theme.SMALL);
@@ -141,6 +156,22 @@ public class ClientFormDialog extends JDialog {
 		txtBudget.setText(String.format("%.2f", client.getBudget()));
 		txtLocation.setText(client.getPreferredLocation());
 		cboType.setSelectedItem(client.getPreferredType());
+		for (int i = 0; i < cboPayment.getItemCount(); i++) {
+			PaymentMethod method = cboPayment.getItemAt(i);
+			int wanted = client.getPreferredPayment() == null ? 0 : client.getPreferredPayment().getPaymentMethodId();
+			if (method.getPaymentMethodId() == wanted) {
+				cboPayment.setSelectedIndex(i);
+			}
+		}
+	}
+
+	/** The chosen payment plan, or null for "Any". */
+	private PaymentMethod getChosenPayment() {
+		PaymentMethod method = (PaymentMethod) cboPayment.getSelectedItem();
+		if (method == null || method.getPaymentMethodId() == 0) {
+			return null;
+		}
+		return method;
 	}
 
 	private void save() {
@@ -148,11 +179,12 @@ public class ClientFormDialog extends JDialog {
 		boolean ok;
 		if (editing == null) {
 			ok = service.addClient(agentId, txtFirstName.getText(), txtLastName.getText(), txtContact.getText(),
-					txtEmail.getText(), txtBudget.getText(), txtLocation.getText(), (String) cboType.getSelectedItem());
+					txtEmail.getText(), txtBudget.getText(), txtLocation.getText(), (String) cboType.getSelectedItem(),
+					getChosenPayment());
 		} else {
 			ok = service.updateClient(agentId, editing.getClientId(), txtFirstName.getText(), txtLastName.getText(),
 					txtContact.getText(), txtEmail.getText(), txtBudget.getText(), txtLocation.getText(),
-					(String) cboType.getSelectedItem());
+					(String) cboType.getSelectedItem(), getChosenPayment());
 		}
 		if (ok) {
 			saved = true;

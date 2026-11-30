@@ -33,6 +33,14 @@ CREATE TABLE agents (
     FOREIGN KEY (user_id) REFERENCES users(user_id)
 );
 
+-- 3.4.7 PaymentMethods: PAG-IBIG, Bank Financing, Spot Cash
+-- (created before properties and clients, because both point to it)
+CREATE TABLE payment_methods (
+    payment_method_id  INT AUTO_INCREMENT PRIMARY KEY,
+    method_name        VARCHAR(50) NOT NULL UNIQUE,
+    description        VARCHAR(200)
+);
+
 -- 3.4.3 Properties: one row per listing
 CREATE TABLE properties (
     property_id       INT AUTO_INCREMENT PRIMARY KEY,
@@ -59,6 +67,18 @@ CREATE TABLE property_photos (
     FOREIGN KEY (property_id) REFERENCES properties(property_id) ON DELETE CASCADE
 );
 
+-- 3.4.4b PropertyPaymentMethods: the payment options each property accepts.
+-- A property can accept many methods and a method is used by many properties
+-- (many-to-many), so the pairs are kept in their own table. The two columns
+-- together are the primary key, so the same pair cannot be saved twice.
+CREATE TABLE property_payment_methods (
+    property_id        INT NOT NULL,
+    payment_method_id  INT NOT NULL,
+    PRIMARY KEY (property_id, payment_method_id),
+    FOREIGN KEY (property_id) REFERENCES properties(property_id) ON DELETE CASCADE,
+    FOREIGN KEY (payment_method_id) REFERENCES payment_methods(payment_method_id)
+);
+
 -- 3.4.5 Clients: buyers and what they are looking for
 CREATE TABLE clients (
     client_id           INT AUTO_INCREMENT PRIMARY KEY,
@@ -69,7 +89,9 @@ CREATE TABLE clients (
     budget              DECIMAL(14,2) NOT NULL,
     preferred_location  VARCHAR(200),
     preferred_type      VARCHAR(30),             -- a property type, or "Any"
+    preferred_payment_id INT NULL,               -- how the buyer plans to pay (NULL = any)
     agent_id            INT NOT NULL,
+    FOREIGN KEY (preferred_payment_id) REFERENCES payment_methods(payment_method_id),
     FOREIGN KEY (agent_id) REFERENCES agents(agent_id)
 );
 
@@ -85,13 +107,6 @@ CREATE TABLE viewings (
     FOREIGN KEY (client_id)   REFERENCES clients(client_id),
     FOREIGN KEY (property_id) REFERENCES properties(property_id),
     FOREIGN KEY (agent_id)    REFERENCES agents(agent_id)
-);
-
--- 3.4.7 PaymentMethods: PAG-IBIG, Bank Financing, Cash
-CREATE TABLE payment_methods (
-    payment_method_id  INT AUTO_INCREMENT PRIMARY KEY,
-    method_name        VARCHAR(50) NOT NULL,
-    description        VARCHAR(200)
 );
 
 -- 3.4.8 Deals: every property transaction
@@ -130,13 +145,19 @@ INSERT INTO agents (user_id, first_name, last_name, contact_number, email) VALUE
 INSERT INTO payment_methods (method_name, description) VALUES
     ('PAG-IBIG',       'Housing loan through the Pag-IBIG Fund'),
     ('Bank Financing', 'Housing loan from a bank'),
-    ('Cash',           'Full payment in cash');
+    ('Spot Cash',      'Full payment at once');
 
 INSERT INTO properties (title, property_type, property_subtype, developer, location, price, lot_area, floor_area, status, agent_id) VALUES
     ('2BR Townhouse',     'House and Lot', 'Townhouse', 'Camella Homes', 'Quezon City', 3500000.00, 60.00, 72.00, 'AVAILABLE', 1),
     ('Studio Condo Unit', 'Condominium',   'Studio',    'SMDC',          'Makati City', 2800000.00,  0.00, 24.00, 'AVAILABLE', 1),
     ('Corner Lot',        'Vacant Lot',    'Residential', 'Ayala Land',  'Lipa City',   1800000.00, 150.00, 0.00, 'AVAILABLE', 2);
 
-INSERT INTO clients (first_name, last_name, contact_number, email, budget, preferred_location, preferred_type, agent_id) VALUES
-    ('Ana',  'Cruz',   '0919 111 2222', 'ana.cruz@email.com', 4000000.00, 'Quezon City', 'House and Lot', 1),
-    ('Ben',  'Garcia', '0920 333 4444', '',                   3000000.00, 'Makati',      'Condominium',   1);
+-- payment options: 1 = PAG-IBIG, 2 = Bank Financing, 3 = Spot Cash
+INSERT INTO property_payment_methods (property_id, payment_method_id) VALUES
+    (1, 1), (1, 2), (1, 3),   -- 2BR Townhouse: all three
+    (2, 2), (2, 3),           -- Studio Condo Unit: bank financing or spot cash
+    (3, 3);                   -- Corner Lot: spot cash only
+
+INSERT INTO clients (first_name, last_name, contact_number, email, budget, preferred_location, preferred_type, preferred_payment_id, agent_id) VALUES
+    ('Ana',  'Cruz',   '0919 111 2222', 'ana.cruz@email.com', 4000000.00, 'Quezon City', 'House and Lot', 1, 1),
+    ('Ben',  'Garcia', '0920 333 4444', '',                   3000000.00, 'Makati',      'Condominium',   2, 1);

@@ -83,7 +83,7 @@ public class MatchesDialog extends JDialog {
 		setTitle("Find Matches - " + client.getFullName());
 		lblClient.setText(client.getFullName() + "   |   Budget " + BaseService.peso(client.getBudget())
 				+ "   |   Location: " + (client.getPreferredLocation().isEmpty() ? "any" : client.getPreferredLocation())
-				+ "   |   Type: " + client.getPreferredType());
+				+ "   |   Type: " + client.getPreferredType() + "   |   Pays by: " + client.getPreferredPaymentName());
 		ClientService service = AppContext.clientService();
 		matches = service.findMatches(client);
 		lblMessage.setText(service.getMessage());

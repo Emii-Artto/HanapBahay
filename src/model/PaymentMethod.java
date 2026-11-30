@@ -1,7 +1,9 @@
 package model;
 
 /**
- * 5.1.11 PaymentMethod - a payment option for a deal, such as PAG-IBIG, Bank Financing or Cash.
+ * 5.1.11 PaymentMethod - a way to pay for a property: PAG-IBIG, Bank Financing or Spot Cash.
+ * Used by deals (how the buyer paid), properties (which methods they accept) and
+ * clients (how the buyer plans to pay).
  */
 public class PaymentMethod {
 

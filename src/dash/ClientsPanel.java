@@ -143,7 +143,8 @@ public class ClientsPanel extends JPanel implements DashboardSection {
 
 		table = new AppTable();
 		tableModel = new ReadOnlyTableModel(
-				new String[] { "Name", "Contact Number", "Email", "Budget", "Preferred Location", "Preferred Type" });
+				new String[] { "Name", "Contact Number", "Email", "Budget", "Preferred Location", "Preferred Type",
+						"Payment Plan" });
 		table.setModel(tableModel);
 		table.dimUntilSelected(new AppButton[] { btnMatches, btnEdit, btnDelete });
 		scrollTable.setViewportView(table);
@@ -174,7 +175,8 @@ public class ClientsPanel extends JPanel implements DashboardSection {
 		tableModel.setRowCount(0);
 		for (Client c : shown) {
 			tableModel.addRow(new Object[] { c.getFullName(), c.getContactNumber(), c.getEmail(),
-					BaseService.peso(c.getBudget()), c.getPreferredLocation(), c.getPreferredType() });
+					BaseService.peso(c.getBudget()), c.getPreferredLocation(), c.getPreferredType(),
+					c.getPreferredPaymentName() });
 		}
 		lblResult.setText(shown.size() + (shown.size() == 1 ? " client" : " clients")
 				+ ". Select one, then Find matches to see properties that fit.");

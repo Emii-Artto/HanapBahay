@@ -162,6 +162,9 @@ public class ReportsPanel extends JPanel implements DashboardSection {
 			table.setColumnWidth(money[i], 150);
 		}
 		table.setColumnWidth("Status", 120);
+		table.setColumnWidth("Payment Options", 240);
+		table.setColumnWidth("Preferred Payment", 140);
+		table.setColumnWidth("Payment Plan", 130);
 	}
 
 	@Override

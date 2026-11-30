@@ -13,6 +13,7 @@ import dao.PropertyDao;
 import dao.ViewingDao;
 import model.Condominium;
 import model.HouseAndLot;
+import model.PaymentMethod;
 import model.Property;
 import model.PropertyPhoto;
 import model.VacantLot;
@@ -146,10 +147,10 @@ public class PropertyService extends BaseService {
 	/** Adds a listing for this agent with up to 4 photos (photoFiles may be empty). */
 	public boolean addProperty(int agentId, String title, String type, String subtype, String developer,
 			String location, String priceText, String lotAreaText, String floorAreaText, String status,
-			ArrayList<File> photoFiles) {
+			ArrayList<PaymentMethod> paymentOptions, ArrayList<File> photoFiles) {
 		Property property = buildProperty(0, agentId, title, type, subtype, developer, location, priceText,
 				lotAreaText, floorAreaText, status);
-		if (property == null || !checkPhotos(photoFiles)) {
+		if (property == null || !checkPaymentOptions(property, paymentOptions) || !checkPhotos(photoFiles)) {
 			return false; // message already explains which field is wrong
 		}
 		if (!propertyDAO.add(property)) {
@@ -168,14 +169,14 @@ public class PropertyService extends BaseService {
 	/** Changes a listing. newPhotoFiles == null keeps the current photos; a list replaces them. */
 	public boolean updateProperty(int agentId, int propertyId, String title, String type, String subtype,
 			String developer, String location, String priceText, String lotAreaText, String floorAreaText,
-			String status, ArrayList<File> newPhotoFiles) {
+			String status, ArrayList<PaymentMethod> paymentOptions, ArrayList<File> newPhotoFiles) {
 		Property old = findOwnProperty(agentId, propertyId);
 		if (old == null) {
 			return false;
 		}
 		Property property = buildProperty(propertyId, old.getAgentId(), title, type, subtype, developer, location,
 				priceText, lotAreaText, floorAreaText, status);
-		if (property == null) {
+		if (property == null || !checkPaymentOptions(property, paymentOptions)) {
 			return false;
 		}
 		if (newPhotoFiles != null && !checkPhotos(newPhotoFiles)) {
@@ -195,6 +196,16 @@ public class PropertyService extends BaseService {
 			savePhotos(propertyId, newPhotoFiles);
 		}
 		message = "Property \"" + property.getTitle() + "\" updated.";
+		return true;
+	}
+
+	/** A property must accept at least one way of paying (PAG-IBIG, Bank Financing or Spot Cash). */
+	private boolean checkPaymentOptions(Property property, ArrayList<PaymentMethod> paymentOptions) {
+		if (paymentOptions == null || paymentOptions.isEmpty()) {
+			message = "Please tick at least one payment option that \"" + property.getTitle() + "\" accepts.";
+			return false;
+		}
+		property.setPaymentOptions(paymentOptions);
 		return true;
 	}
 

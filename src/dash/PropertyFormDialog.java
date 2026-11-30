@@ -1,10 +1,12 @@
 package dash;
 
+import java.awt.FlowLayout;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.io.File;
 import java.util.ArrayList;
 
+import javax.swing.JCheckBox;
 import javax.swing.JDialog;
 import javax.swing.JFileChooser;
 import javax.swing.JLabel;
@@ -13,6 +15,7 @@ import javax.swing.JPanel;
 import javax.swing.filechooser.FileNameExtensionFilter;
 
 import hanapbahay.AppContext;
+import model.PaymentMethod;
 import model.Property;
 import service.PropertyService;
 import service.ReportGenerator;
@@ -36,6 +39,8 @@ public class PropertyFormDialog extends JDialog {
 	private AppTextField txtFloorArea;
 	private AppComboBox<String> cboStatus;
 	private JLabel lblPhotos;
+	private ArrayList<PaymentMethod> paymentMethods = new ArrayList<PaymentMethod>(); // one per tick box
+	private ArrayList<JCheckBox> paymentBoxes = new ArrayList<JCheckBox>();
 
 	private int agentId;
 	private Property editing; // null when adding
@@ -46,7 +51,7 @@ public class PropertyFormDialog extends JDialog {
 		setTitle("Add Property");
 		setModal(true);
 		setResizable(false);
-		setBounds(100, 100, 520, 560);
+		setBounds(100, 100, 520, 622);
 		contentPanel.setBackground(Theme.PANEL);
 		setContentPane(contentPanel);
 		contentPanel.setLayout(null);
@@ -134,29 +139,52 @@ public class PropertyFormDialog extends JDialog {
 		txtFloorArea.setBounds(260, 292, 220, 34);
 		contentPanel.add(txtFloorArea);
 
+		// which ways of paying the seller accepts (one tick box per payment method in the database)
+		CaptionLabel lblPayment = new CaptionLabel("Payment options accepted *");
+		lblPayment.setBounds(24, 340, 456, 16);
+		contentPanel.add(lblPayment);
+
+		JPanel pnlPayment = new JPanel();
+		pnlPayment.setOpaque(false);
+		pnlPayment.setBounds(20, 358, 460, 30);
+		contentPanel.add(pnlPayment);
+		pnlPayment.setLayout(new FlowLayout(FlowLayout.LEFT, 4, 4));
+
+		for (PaymentMethod method : AppContext.dealService().getPaymentMethods()) {
+			JCheckBox chkMethod = new JCheckBox(method.getMethodName());
+			chkMethod.setFont(Theme.BODY);
+			chkMethod.setForeground(Theme.WHITE);
+			chkMethod.setOpaque(false);
+			chkMethod.setFocusPainted(false);
+			chkMethod.setToolTipText(method.getDescription());
+			pnlPayment.add(chkMethod);
+			paymentMethods.add(method);
+			paymentBoxes.add(chkMethod);
+		}
+
 		CaptionLabel lblPhotoCaption = new CaptionLabel("Photos (max 4)");
-		lblPhotoCaption.setBounds(24, 340, 220, 16);
+		lblPhotoCaption.setBounds(24, 402, 220, 16);
 		contentPanel.add(lblPhotoCaption);
 
-		AppButton btnChoosePhotos = new AppButton("Choose Photos...", Theme.BLUE);
+		AppButton btnChoosePhotos = new AppButton("Choose photos...", NavIcon.PHOTO);
 		btnChoosePhotos.addActionListener(new ActionListener() {
 			public void actionPerformed(ActionEvent e) {
 				choosePhotos();
 			}
 		});
-		btnChoosePhotos.setBounds(24, 360, 160, 36);
+		btnChoosePhotos.setBounds(24, 422, 170, 36);
 		contentPanel.add(btnChoosePhotos);
 
 		lblPhotos = new JLabel("No photos chosen");
 		lblPhotos.setFont(Theme.BODY);
 		lblPhotos.setForeground(Theme.MUTED);
-		lblPhotos.setBounds(196, 360, 284, 36);
+		lblPhotos.setBounds(206, 422, 274, 36);
 		contentPanel.add(lblPhotos);
 
 		JLabel lblRequired = new JLabel("Fields with * are required.");
 		lblRequired.setFont(Theme.SMALL);
 		lblRequired.setForeground(Theme.MUTED);
-		lblRequired.setBounds(24, 414, 456, 16);
+		lblRequired.setBounds(24, 476, 456, 16);
 		contentPanel.add(lblRequired);
 
 		AppButton btnCancel = new AppButton("Cancel", Theme.GRAY);
@@ -165,7 +193,7 @@ public class PropertyFormDialog extends JDialog {
 				dispose();
 			}
 		});
-		btnCancel.setBounds(274, 456, 98, 40);
+		btnCancel.setBounds(274, 518, 98, 40);
 		contentPanel.add(btnCancel);
 
 		AppButton btnSave = new AppButton("Save");
@@ -174,10 +202,21 @@ public class PropertyFormDialog extends JDialog {
 				save();
 			}
 		});
-		btnSave.setBounds(382, 456, 98, 40);
+		btnSave.setBounds(382, 518, 98, 40);
 		contentPanel.add(btnSave);
 
 		typeChanged();
+	}
+
+	/** The payment methods whose boxes are ticked. */
+	private ArrayList<PaymentMethod> getTickedPayments() {
+		ArrayList<PaymentMethod> ticked = new ArrayList<PaymentMethod>();
+		for (int i = 0; i < paymentBoxes.size(); i++) {
+			if (paymentBoxes.get(i).isSelected()) {
+				ticked.add(paymentMethods.get(i));
+			}
+		}
+		return ticked;
 	}
 
 	public void setAgentId(int agentId) {
@@ -198,6 +237,16 @@ public class PropertyFormDialog extends JDialog {
 		txtLotArea.setText(String.format("%.2f", property.getLotArea()));
 		txtFloorArea.setText(String.format("%.2f", property.getFloorArea()));
 		cboStatus.setSelectedItem(ReportGenerator.titleCase(property.getStatus()));
+		for (int i = 0; i < paymentBoxes.size(); i++) {
+			// tick the methods this property already accepts
+			boolean accepted = false;
+			for (PaymentMethod option : property.getPaymentOptions()) {
+				if (option.getPaymentMethodId() == paymentMethods.get(i).getPaymentMethodId()) {
+					accepted = true;
+				}
+			}
+			paymentBoxes.get(i).setSelected(accepted);
+		}
 		lblPhotos.setText("Keeping the current " + property.getPhotos().size() + " photo(s)");
 	}
 
@@ -235,12 +284,12 @@ public class PropertyFormDialog extends JDialog {
 			ok = service.addProperty(agentId, txtTitle.getText(), (String) cboType.getSelectedItem(),
 					(String) cboSubtype.getSelectedItem(), txtDeveloper.getText(), txtLocation.getText(),
 					txtPrice.getText(), txtLotArea.getText(), txtFloorArea.getText(),
-					(String) cboStatus.getSelectedItem(), chosenPhotos);
+					(String) cboStatus.getSelectedItem(), getTickedPayments(), chosenPhotos);
 		} else {
 			ok = service.updateProperty(agentId, editing.getPropertyId(), txtTitle.getText(),
 					(String) cboType.getSelectedItem(), (String) cboSubtype.getSelectedItem(), txtDeveloper.getText(),
 					txtLocation.getText(), txtPrice.getText(), txtLotArea.getText(), txtFloorArea.getText(),
-					(String) cboStatus.getSelectedItem(), chosenPhotos);
+					(String) cboStatus.getSelectedItem(), getTickedPayments(), chosenPhotos);
 		}
 		if (ok) {
 			saved = true;

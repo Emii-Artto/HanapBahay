@@ -106,7 +106,8 @@ public class ViewingPanel extends JPanel implements DashboardSection {
 		add(scrollTable, BorderLayout.CENTER);
 
 		table = new AppTable();
-		tableModel = new ReadOnlyTableModel(new String[] { "Date", "Time", "Client", "Property", "Status" });
+		tableModel = new ReadOnlyTableModel(
+				new String[] { "Date", "Time", "Client", "Property", "Payment Plan", "Status" });
 		table.setModel(tableModel);
 		table.dimUntilSelected(new AppButton[] { btnCompleted, btnCancelled });
 		scrollTable.setViewportView(table);
@@ -148,7 +149,8 @@ public class ViewingPanel extends JPanel implements DashboardSection {
 			shown.add(v);
 			tableModel.addRow(new Object[] { v.getViewingDate(), v.getViewingTime(),
 					ReportGenerator.clientName(clients, v.getClientId()),
-					ReportGenerator.propertyTitle(properties, v.getPropertyId()), status });
+					ReportGenerator.propertyTitle(properties, v.getPropertyId()),
+					ReportGenerator.clientPayment(clients, v.getClientId()), status });
 		}
 		lblResult.setText(shown.size() + (shown.size() == 1 ? " viewing" : " viewings"));
 		if ("All".equals(filter)) {

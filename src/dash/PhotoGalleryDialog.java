@@ -112,6 +112,7 @@ public class PhotoGalleryDialog extends JDialog {
 				+ "Developer: " + property.getDeveloper() + "\n"
 				+ "Location: " + property.getLocation() + "\n"
 				+ "Price: " + BaseService.peso(property.getPrice()) + "\n"
+				+ "Payment options: " + property.getPaymentOptionsText() + "\n"
 				+ "Lot area: " + String.format("%,.0f", property.getLotArea()) + " sqm\n"
 				+ "Floor area: " + String.format("%,.0f", property.getFloorArea()) + " sqm\n"
 				+ "Status: " + ReportGenerator.titleCase(property.getStatus()) + "\n"

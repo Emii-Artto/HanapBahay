@@ -26,10 +26,10 @@ Three kinds of accounts, from the highest authority down. **There is no sign-up 
 | Section | What it does |
 |---|---|
 | **Agent** | Profile (edit), cards for listings / clients / upcoming viewings / completed deals, next viewings |
-| **Properties** | Add, edit, delete, view, search and filter listings (House and Lot, Vacant Lot, Condominium + subtypes). Up to 4 photos each: thumbnail in the table and a photo gallery |
-| **Clients** | Register buyers with budget and preferences, search by name or contact number, **Find Matches** |
-| **Viewing** | Schedule visits (client, property, date, time), mark Completed or Cancelled, no double booking |
-| **Deals** | PAG-IBIG / Bank Financing / Cash. Pending → property Reserved, Completed → Sold, Cancelled → Available |
+| **Properties** | Add, edit, delete, view, search and filter listings (House and Lot, Vacant Lot, Condominium + subtypes). Up to 4 photos each: thumbnail in the table and a photo gallery. Each listing has the **payment options it accepts** (PAG-IBIG, Bank Financing, Spot Cash — one or more) |
+| **Clients** | Register buyers with budget, preferences and **payment plan**, search by name or contact number, **Find Matches** (budget, location, type and payment) |
+| **Viewing** | Schedule visits (client, property, date, time), mark Completed or Cancelled, no double booking; shows each buyer's payment plan |
+| **Deals** | PAG-IBIG / Bank Financing / Spot Cash (starts with the buyer's plan; the property must accept it). Pending → property Reserved, Completed → Sold, Cancelled → Available |
 | **Reports** | Property Listings, Status Summary, Client Records, Viewing Schedule, Deal Records, Sales Summary, Payment Method Summary — **Print** or **Export CSV** |
 | **Manage Users** (Owner/Admin) | Add Agent, Add Admin (Owner only), Reset Password, Deactivate / Activate (paper 3.1.9) |
 
@@ -44,7 +44,7 @@ dash/           MainDashboard (agents), AdminDashboard (Owner/Admin)        (JFr
                 PropertyFormDialog, ClientFormDialog, ViewingFormDialog,
                 DealFormDialog, ProfileDialog, UserFormDialog, ChangePasswordDialog,
                 PhotoGalleryDialog, MatchesDialog                           (JDialogs)
-                AppButton, AppTable, StatCard, HeroBanner, ... Theme        (reusable styled components)
+                AppButton, AppTable, StatCard, NavIcon, ... Theme           (reusable styled components)
 hanapbahay/     Main (starts the app), AppContext (connects the layers)
 service/        UserService, PropertyService, ClientService, ViewingService,
                 DealService, ReportGenerator, Report                        (rules, validation, messages)
@@ -82,10 +82,12 @@ changing a password needs the current one, and the new one must be different · 
 
 ## Setup (each member)
 
-1. **Pull** the `real-main32` branch in Eclipse, then **Refresh** (F5) and **Project → Clean**.
+1. **Pull** the `real-main68` branch in Eclipse, then **Refresh** (F5) and **Project → Clean**.
 2. Start **MySQL** (and Apache) in the **XAMPP Control Panel**.
 3. Open **http://localhost/phpmyadmin** → **Import** → choose `db/schema.sql` → **Import**.
    This **replaces** the old `hanapbahay` database with the paper's tables.
+   *Already have data you want to keep?* Instead of `schema.sql`, import `db/update-payment-methods.sql` **once**:
+   it only adds the payment options (and renames Cash to Spot Cash) without deleting anything.
 4. Run `src/hanapbahay/Main.java` (**Run As → Java Application**).
 
 Test logins (choose the matching **Account type**):
@@ -103,5 +105,10 @@ folder is not uploaded to GitHub.
 
 ## Database tables (paper 3.4)
 
-`users`, `agents`, `properties`, `property_photos`, `clients`, `viewings`, `payment_methods`, `deals` —
-see `db/schema.sql` for every column, primary key and foreign key.
+`users`, `agents`, `payment_methods`, `properties`, `property_photos`, `property_payment_methods`, `clients`,
+`viewings`, `deals` — see `db/schema.sql` for every column, primary key and foreign key.
+
+`property_payment_methods` is a **many-to-many** link table: a property accepts many payment methods and a method is
+accepted by many properties. Its primary key is the pair (`property_id`, `payment_method_id`), so the same pair cannot be
+saved twice, and its rows are deleted with the property (`ON DELETE CASCADE`). A client's payment plan is a foreign key
+(`clients.preferred_payment_id`, NULL = any), so the method names are stored only once.

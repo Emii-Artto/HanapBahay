@@ -5,9 +5,11 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.sql.Types;
 import java.util.ArrayList;
 
 import model.Client;
+import model.PaymentMethod;
 
 import dao.DBConnection;
 import dao.ClientDao;
@@ -16,6 +18,10 @@ import dao.ClientDao;
  * ClientDAO - the clients table. Implements ClientDao (which extends CrudDAO) and adds a search by name or contact number.
  */
 public class MySqlClientDao extends MySqlBaseDao implements ClientDao {
+
+	// every client query also reads the name of the preferred payment method (LEFT JOIN: NULL = any)
+	private static final String SELECT = "SELECT c.*, m.method_name, m.description FROM clients c "
+			+ "LEFT JOIN payment_methods m ON c.preferred_payment_id = m.payment_method_id ";
 
 	@Override
 	public boolean add(Client client) {
@@ -26,10 +32,10 @@ public class MySqlClientDao extends MySqlBaseDao implements ClientDao {
 		try {
 			PreparedStatement ps = conn.prepareStatement(
 					"INSERT INTO clients (first_name, last_name, contact_number, email, budget, preferred_location, "
-							+ "preferred_type, agent_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+							+ "preferred_type, preferred_payment_id, agent_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
 					Statement.RETURN_GENERATED_KEYS);
 			fillStatement(ps, client);
-			ps.setInt(8, client.getAgentId());
+			ps.setInt(9, client.getAgentId());
 			ps.executeUpdate();
 			ResultSet keys = ps.getGeneratedKeys();
 			if (keys.next()) {
@@ -53,9 +59,9 @@ public class MySqlClientDao extends MySqlBaseDao implements ClientDao {
 		try {
 			PreparedStatement ps = conn.prepareStatement(
 					"UPDATE clients SET first_name = ?, last_name = ?, contact_number = ?, email = ?, budget = ?, "
-							+ "preferred_location = ?, preferred_type = ? WHERE client_id = ?");
+							+ "preferred_location = ?, preferred_type = ?, preferred_payment_id = ? WHERE client_id = ?");
 			fillStatement(ps, client);
-			ps.setInt(8, client.getClientId());
+			ps.setInt(9, client.getClientId());
 			return ps.executeUpdate() > 0;
 		} catch (SQLException e) {
 			printError("Update client", e);
@@ -73,6 +79,11 @@ public class MySqlClientDao extends MySqlBaseDao implements ClientDao {
 		ps.setDouble(5, client.getBudget());
 		ps.setString(6, client.getPreferredLocation());
 		ps.setString(7, client.getPreferredType());
+		if (client.getPreferredPayment() == null) {
+			ps.setNull(8, Types.INTEGER); // any payment method
+		} else {
+			ps.setInt(8, client.getPreferredPayment().getPaymentMethodId());
+		}
 	}
 
 	@Override
@@ -101,7 +112,7 @@ public class MySqlClientDao extends MySqlBaseDao implements ClientDao {
 			return clients;
 		}
 		try {
-			PreparedStatement ps = conn.prepareStatement("SELECT * FROM clients ORDER BY last_name, first_name");
+			PreparedStatement ps = conn.prepareStatement(SELECT + "ORDER BY last_name, first_name");
 			readRows(ps, clients);
 		} catch (SQLException e) {
 			printError("Get clients", e);
@@ -120,7 +131,7 @@ public class MySqlClientDao extends MySqlBaseDao implements ClientDao {
 		}
 		try {
 			PreparedStatement ps = conn
-					.prepareStatement("SELECT * FROM clients WHERE agent_id = ? ORDER BY last_name, first_name");
+					.prepareStatement(SELECT + "WHERE agent_id = ? ORDER BY last_name, first_name");
 			ps.setInt(1, agentId);
 			readRows(ps, clients);
 		} catch (SQLException e) {
@@ -140,7 +151,7 @@ public class MySqlClientDao extends MySqlBaseDao implements ClientDao {
 			return clients;
 		}
 		try {
-			PreparedStatement ps = conn.prepareStatement("SELECT * FROM clients WHERE agent_id = ? AND "
+			PreparedStatement ps = conn.prepareStatement(SELECT + "WHERE agent_id = ? AND "
 					+ "(first_name LIKE ? OR last_name LIKE ? OR CONCAT(first_name, ' ', last_name) LIKE ? "
 					+ "OR contact_number LIKE ?) ORDER BY last_name, first_name");
 			String like = "%" + keyword + "%";
@@ -166,7 +177,7 @@ public class MySqlClientDao extends MySqlBaseDao implements ClientDao {
 			return null;
 		}
 		try {
-			PreparedStatement ps = conn.prepareStatement("SELECT * FROM clients WHERE client_id = ?");
+			PreparedStatement ps = conn.prepareStatement(SELECT + "WHERE client_id = ?");
 			ps.setInt(1, clientId);
 			readRows(ps, found);
 		} catch (SQLException e) {
@@ -183,9 +194,15 @@ public class MySqlClientDao extends MySqlBaseDao implements ClientDao {
 	private void readRows(PreparedStatement ps, ArrayList<Client> clients) throws SQLException {
 		ResultSet rs = ps.executeQuery();
 		while (rs.next()) {
-			clients.add(new Client(rs.getInt("client_id"), rs.getString("first_name"), rs.getString("last_name"),
+			Client client = new Client(rs.getInt("client_id"), rs.getString("first_name"), rs.getString("last_name"),
 					rs.getString("contact_number"), rs.getString("email"), rs.getDouble("budget"),
-					rs.getString("preferred_location"), rs.getString("preferred_type"), rs.getInt("agent_id")));
+					rs.getString("preferred_location"), rs.getString("preferred_type"), rs.getInt("agent_id"));
+			int paymentId = rs.getInt("preferred_payment_id"); // 0 when the column is NULL
+			if (paymentId != 0) {
+				client.setPreferredPayment(
+						new PaymentMethod(paymentId, rs.getString("method_name"), rs.getString("description")));
+			}
+			clients.add(client);
 		}
 	}
 }

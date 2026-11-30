@@ -9,6 +9,7 @@ import java.util.ArrayList;
 
 import model.Condominium;
 import model.HouseAndLot;
+import model.PaymentMethod;
 import model.Property;
 import model.PropertyPhoto;
 import model.VacantLot;
@@ -17,7 +18,7 @@ import dao.DBConnection;
 import dao.PropertyDao;
 
 /**
- * PropertyDAO - the properties and property_photos tables.
+ * PropertyDAO - the properties, property_photos and property_payment_methods tables.
  * Implements PropertyDao (which extends CrudDAO) and adds its own search methods.
  *
  * Each row becomes a HouseAndLot, VacantLot or Condominium object depending on property_type (5.2).
@@ -44,6 +45,7 @@ public class MySqlPropertyDao extends MySqlBaseDao implements PropertyDao {
 			if (keys.next()) {
 				property.setPropertyId(keys.getInt(1));
 			}
+			savePaymentOptions(conn, property);
 			return true;
 		} catch (SQLException e) {
 			printError("Add property", e);
@@ -65,7 +67,11 @@ public class MySqlPropertyDao extends MySqlBaseDao implements PropertyDao {
 							+ "location = ?, price = ?, lot_area = ?, floor_area = ?, status = ? WHERE property_id = ?");
 			fillStatement(ps, property);
 			ps.setInt(10, property.getPropertyId());
-			return ps.executeUpdate() > 0;
+			if (ps.executeUpdate() == 0) {
+				return false;
+			}
+			savePaymentOptions(conn, property);
+			return true;
 		} catch (SQLException e) {
 			printError("Update property", e);
 			return false;
@@ -140,7 +146,7 @@ public class MySqlPropertyDao extends MySqlBaseDao implements PropertyDao {
 		} finally {
 			close(conn);
 		}
-		attachPhotos(properties);
+		attachDetails(properties);
 		return properties;
 	}
 
@@ -160,7 +166,7 @@ public class MySqlPropertyDao extends MySqlBaseDao implements PropertyDao {
 		} finally {
 			close(conn);
 		}
-		attachPhotos(properties);
+		attachDetails(properties);
 		return properties;
 	}
 
@@ -183,7 +189,7 @@ public class MySqlPropertyDao extends MySqlBaseDao implements PropertyDao {
 		if (found.isEmpty()) {
 			return null;
 		}
-		attachPhotos(found);
+		attachDetails(found);
 		return found.get(0);
 	}
 
@@ -208,7 +214,7 @@ public class MySqlPropertyDao extends MySqlBaseDao implements PropertyDao {
 		} finally {
 			close(conn);
 		}
-		attachPhotos(properties);
+		attachDetails(properties);
 		return properties;
 	}
 
@@ -230,7 +236,7 @@ public class MySqlPropertyDao extends MySqlBaseDao implements PropertyDao {
 		} finally {
 			close(conn);
 		}
-		attachPhotos(properties);
+		attachDetails(properties);
 		return properties;
 	}
 
@@ -263,6 +269,58 @@ public class MySqlPropertyDao extends MySqlBaseDao implements PropertyDao {
 			return new Condominium(id, title, subtype, developer, location, price, floorArea, status, agentId);
 		}
 		return new HouseAndLot(id, title, subtype, developer, location, price, lotArea, floorArea, status, agentId);
+	}
+
+	/** Loads the photos and the payment options of every property in the list. */
+	private void attachDetails(ArrayList<Property> properties) {
+		attachPhotos(properties);
+		attachPaymentOptions(properties);
+	}
+
+	// ---------------- payment options (property_payment_methods table) ----------------
+
+	/** Loads the payment methods each property accepts, with one query (a JOIN). */
+	private void attachPaymentOptions(ArrayList<Property> properties) {
+		if (properties.isEmpty()) {
+			return;
+		}
+		Connection conn = DBConnection.getConnection();
+		if (conn == null) {
+			return;
+		}
+		try {
+			PreparedStatement ps = conn.prepareStatement("SELECT ppm.property_id, m.payment_method_id, m.method_name, "
+					+ "m.description FROM property_payment_methods ppm JOIN payment_methods m "
+					+ "ON ppm.payment_method_id = m.payment_method_id ORDER BY m.payment_method_id");
+			ResultSet rs = ps.executeQuery();
+			while (rs.next()) {
+				PaymentMethod method = new PaymentMethod(rs.getInt("payment_method_id"), rs.getString("method_name"),
+						rs.getString("description"));
+				for (Property property : properties) {
+					if (property.getPropertyId() == rs.getInt("property_id")) {
+						property.getPaymentOptions().add(method);
+					}
+				}
+			}
+		} catch (SQLException e) {
+			printError("Get payment options", e);
+		} finally {
+			close(conn);
+		}
+	}
+
+	/** Replaces the saved payment options of a property with the ones in the object. */
+	private void savePaymentOptions(Connection conn, Property property) throws SQLException {
+		PreparedStatement delete = conn.prepareStatement("DELETE FROM property_payment_methods WHERE property_id = ?");
+		delete.setInt(1, property.getPropertyId());
+		delete.executeUpdate();
+		PreparedStatement insert = conn.prepareStatement(
+				"INSERT INTO property_payment_methods (property_id, payment_method_id) VALUES (?, ?)");
+		for (PaymentMethod method : property.getPaymentOptions()) {
+			insert.setInt(1, property.getPropertyId());
+			insert.setInt(2, method.getPaymentMethodId());
+			insert.executeUpdate();
+		}
 	}
 
 	// ---------------- photos (property_photos table) ----------------

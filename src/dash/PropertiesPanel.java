@@ -411,7 +411,8 @@ public class PropertiesPanel extends JPanel implements DashboardSection {
 			boolean condo = Property.CONDOMINIUM.equals(p.getPropertyType());
 			double area = condo ? p.getFloorArea() : p.getLotArea();
 			// one row = one card: photo | title | location and price | type and area | status
-			tableModel.addRow(new Object[] { thumbnail, new String[] { p.getTitle(), caption, id },
+			tableModel.addRow(new Object[] { thumbnail,
+					new String[] { p.getTitle(), caption, id + "  ·  " + p.getPaymentOptionsText() },
 					new String[] { p.getLocation(), "Location", BaseService.peso(p.getPrice()), "Price" },
 					new String[] { p.getSubtype(), p.getPropertyType(),
 							area > 0 ? String.format("%,.0f sqm", area) : "-", condo ? "Floor area" : "Lot area" },

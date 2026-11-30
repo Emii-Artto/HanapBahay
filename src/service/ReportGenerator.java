@@ -85,12 +85,14 @@ public class ReportGenerator extends BaseService {
 	// ---------------- 5.5.1 Property Listings ----------------
 	public Report propertyListings(int agentId) {
 		Report report = new Report(PROPERTY_LISTINGS,
-				new String[] { "ID", "Title", "Type", "Subtype", "Location", "Price", "Lot Area (sqm)", "Status" });
+				new String[] { "ID", "Title", "Type", "Subtype", "Location", "Price", "Lot Area (sqm)", "Payment Options",
+						"Status" });
 		ArrayList<Property> properties = getProperties(agentId);
 		for (Property p : properties) {
 			report.addRow(new String[] { "P" + String.format("%03d", p.getPropertyId()), p.getTitle(),
 					p.getPropertyType(), p.getSubtype(), p.getLocation(), peso(p.getPrice()),
-					p.getLotArea() > 0 ? String.format("%,.0f", p.getLotArea()) : "-", titleCase(p.getStatus()) });
+					p.getLotArea() > 0 ? String.format("%,.0f", p.getLotArea()) : "-", p.getPaymentOptionsText(),
+					titleCase(p.getStatus()) });
 		}
 		report.setSummary(properties.size() + " registered " + (properties.size() == 1 ? "property" : "properties"));
 		return report;
@@ -121,11 +123,11 @@ public class ReportGenerator extends BaseService {
 	// ---------------- 5.5.3 Client Records ----------------
 	public Report clientRecords(int agentId) {
 		Report report = new Report(CLIENT_RECORDS, new String[] { "Name", "Contact Number", "Email", "Budget",
-				"Preferred Location", "Preferred Type" });
+				"Preferred Location", "Preferred Type", "Preferred Payment" });
 		ArrayList<Client> clients = getClients(agentId);
 		for (Client c : clients) {
 			report.addRow(new String[] { c.getFullName(), c.getContactNumber(), c.getEmail(), peso(c.getBudget()),
-					c.getPreferredLocation(), c.getPreferredType() });
+					c.getPreferredLocation(), c.getPreferredType(), c.getPreferredPaymentName() });
 		}
 		report.setSummary("Total: " + clients.size() + " registered " + (clients.size() == 1 ? "client" : "clients"));
 		return report;
@@ -134,7 +136,7 @@ public class ReportGenerator extends BaseService {
 	// ---------------- 5.5.4 Viewing Schedule ----------------
 	public Report viewingSchedule(int agentId) {
 		Report report = new Report(VIEWING_SCHEDULE,
-				new String[] { "Date", "Time", "Client", "Property", "Status", "Upcoming / Past" });
+				new String[] { "Date", "Time", "Client", "Property", "Payment Plan", "Status", "Upcoming / Past" });
 		ArrayList<Viewing> viewings = getViewings(agentId);
 		ArrayList<Client> clients = getClients(agentId);
 		ArrayList<Property> properties = getProperties(agentId);
@@ -146,7 +148,8 @@ public class ReportGenerator extends BaseService {
 				upcoming++;
 			}
 			report.addRow(new String[] { v.getViewingDate(), v.getViewingTime(), clientName(clients, v.getClientId()),
-					propertyTitle(properties, v.getPropertyId()), titleCase(v.getStatus()),
+					propertyTitle(properties, v.getPropertyId()), clientPayment(clients, v.getClientId()),
+					titleCase(v.getStatus()),
 					isUpcoming ? "Upcoming" : "Past" });
 		}
 		report.setSummary(viewings.size() + " viewings, " + upcoming + " upcoming");
@@ -332,6 +335,16 @@ public class ReportGenerator extends BaseService {
 			}
 		}
 		return "Client #" + clientId;
+	}
+
+	/** How this client plans to pay ("Any" if not set). */
+	public static String clientPayment(ArrayList<Client> clients, int clientId) {
+		for (Client c : clients) {
+			if (c.getClientId() == clientId) {
+				return c.getPreferredPaymentName();
+			}
+		}
+		return "-";
 	}
 
 	public static String propertyTitle(ArrayList<Property> properties, int propertyId) {

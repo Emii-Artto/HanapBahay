@@ -34,6 +34,8 @@ public abstract class Property {
 	private String status;
 	private int agentId;
 	private ArrayList<PropertyPhoto> photos = new ArrayList<PropertyPhoto>();
+	// the payment methods this property accepts (a Property HAS many PaymentMethods)
+	private ArrayList<PaymentMethod> paymentOptions = new ArrayList<PaymentMethod>();
 
 	public Property(int propertyId, String title, String developer, String location, double price, double lotArea,
 			String status, int agentId) {
@@ -62,6 +64,39 @@ public abstract class Property {
 
 	public boolean isSold() {
 		return SOLD.equals(status);
+	}
+
+	public ArrayList<PaymentMethod> getPaymentOptions() {
+		return paymentOptions;
+	}
+
+	public void setPaymentOptions(ArrayList<PaymentMethod> paymentOptions) {
+		this.paymentOptions = paymentOptions == null ? new ArrayList<PaymentMethod>() : paymentOptions;
+	}
+
+	/** Can a buyer pay for this property this way? (no options saved yet = any way) */
+	public boolean acceptsPayment(PaymentMethod method) {
+		if (method == null || paymentOptions.isEmpty()) {
+			return true;
+		}
+		for (PaymentMethod option : paymentOptions) {
+			if (option.getPaymentMethodId() == method.getPaymentMethodId()) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/** e.g. "PAG-IBIG, Bank Financing" */
+	public String getPaymentOptionsText() {
+		if (paymentOptions.isEmpty()) {
+			return "Any";
+		}
+		String text = "";
+		for (PaymentMethod option : paymentOptions) {
+			text += (text.isEmpty() ? "" : ", ") + option.getMethodName();
+		}
+		return text;
 	}
 
 	// shown in drop-down lists

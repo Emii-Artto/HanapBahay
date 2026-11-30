@@ -7,6 +7,7 @@ import dao.DealDao;
 import dao.PropertyDao;
 import dao.ViewingDao;
 import model.Client;
+import model.PaymentMethod;
 import model.Property;
 
 /**
@@ -46,9 +47,9 @@ public class ClientService extends BaseService {
 	}
 
 	public boolean addClient(int agentId, String firstName, String lastName, String contactNumber, String email,
-			String budgetText, String preferredLocation, String preferredType) {
+			String budgetText, String preferredLocation, String preferredType, PaymentMethod preferredPayment) {
 		Client client = buildClient(0, agentId, firstName, lastName, contactNumber, email, budgetText,
-				preferredLocation, preferredType);
+				preferredLocation, preferredType, preferredPayment);
 		if (client == null) {
 			return false;
 		}
@@ -61,13 +62,14 @@ public class ClientService extends BaseService {
 	}
 
 	public boolean updateClient(int agentId, int clientId, String firstName, String lastName, String contactNumber,
-			String email, String budgetText, String preferredLocation, String preferredType) {
+			String email, String budgetText, String preferredLocation, String preferredType,
+			PaymentMethod preferredPayment) {
 		Client old = findOwnClient(agentId, clientId);
 		if (old == null) {
 			return false;
 		}
 		Client client = buildClient(clientId, old.getAgentId(), firstName, lastName, contactNumber, email, budgetText,
-				preferredLocation, preferredType);
+				preferredLocation, preferredType, preferredPayment);
 		if (client == null) {
 			return false;
 		}
@@ -136,7 +138,8 @@ public class ClientService extends BaseService {
 
 	// 5.3.1 required fields and 5.3.2 budget validation
 	private Client buildClient(int clientId, int agentId, String firstName, String lastName, String contactNumber,
-			String email, String budgetText, String preferredLocation, String preferredType) {
+			String email, String budgetText, String preferredLocation, String preferredType,
+			PaymentMethod preferredPayment) {
 		message = "";
 		if (isBlank(firstName) || isBlank(lastName)) {
 			message = "Please enter the client's first and last name.";
@@ -163,9 +166,11 @@ public class ClientService extends BaseService {
 			return null;
 		}
 		String type = isBlank(preferredType) ? Client.ANY_TYPE : preferredType;
-		return new Client(clientId, firstName.trim(), lastName.trim(), contactNumber.trim(),
+		Client client = new Client(clientId, firstName.trim(), lastName.trim(), contactNumber.trim(),
 				email == null ? "" : email.trim(), budget, preferredLocation == null ? "" : preferredLocation.trim(),
 				type, agentId);
+		client.setPreferredPayment(preferredPayment); // null = any way of paying
+		return client;
 	}
 
 	private int countDigits(String text) {
