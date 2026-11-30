@@ -36,6 +36,8 @@ public class NavIcon implements Icon {
 	public static final String DELETE = "delete";
 	public static final String BROWSE = "browse";
 	public static final String CHEVRON = "chevron";
+	public static final String EYE = "eye"; // show password
+	public static final String EYE_OFF = "eye-off"; // hide password
 
 	private String type;
 	private int size;
@@ -146,9 +148,12 @@ public class NavIcon implements Icon {
 		} else if (CHEVRON.equals(type)) {
 			g2.setStroke(new BasicStroke(2f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
 			g2.drawPolyline(new int[] { 4, 9, 14 }, new int[] { 7, 12, 7 }, 3);
-		} else if (BROWSE.equals(type)) {
+		} else if (BROWSE.equals(type) || EYE.equals(type) || EYE_OFF.equals(type)) {
 			g2.draw(new Ellipse2D.Double(1, 5, 16, 8));
 			g2.fill(new Ellipse2D.Double(7, 7, 4, 4));
+			if (EYE_OFF.equals(type)) {
+				g2.drawLine(3, 16, 15, 2); // a line across the eye
+			}
 		}
 		g2.dispose();
 	}
