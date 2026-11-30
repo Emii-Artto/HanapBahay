@@ -28,6 +28,7 @@ public class ManageUsersPanel extends JPanel implements DashboardSection {
 	private User actor; // the logged-in Owner or Admin
 	private ArrayList<User> shown = new ArrayList<User>();
 	private JLabel lblInfo;
+	private JLabel lblResult;
 	private AppTable table;
 	private ReadOnlyTableModel tableModel;
 	private AppButton btnAddAdmin;
@@ -37,14 +38,77 @@ public class ManageUsersPanel extends JPanel implements DashboardSection {
 		setBorder(new EmptyBorder(18, 24, 18, 24));
 		setLayout(new BorderLayout(0, 14));
 
+		JPanel pnlTop = new JPanel();
+		pnlTop.setOpaque(false);
+		add(pnlTop, BorderLayout.NORTH);
+		pnlTop.setLayout(new BorderLayout(0, 14));
+
 		CardPanel pnlInfo = new CardPanel();
-		add(pnlInfo, BorderLayout.NORTH);
+		pnlTop.add(pnlInfo, BorderLayout.NORTH);
 		pnlInfo.setLayout(new BorderLayout(0, 0));
 
 		lblInfo = new JLabel("Owner: manages Admins and Agents.   Admin: manages Agents.   Agents cannot manage accounts.");
 		lblInfo.setFont(Theme.BODY);
 		lblInfo.setForeground(Theme.MUTED);
 		pnlInfo.add(lblInfo, BorderLayout.CENTER);
+
+		// ---- toolbar: how many accounts on the left, the actions on the right ----
+		JPanel pnlToolbar = new JPanel();
+		pnlToolbar.setOpaque(false);
+		pnlTop.add(pnlToolbar, BorderLayout.SOUTH);
+		pnlToolbar.setLayout(new BorderLayout(12, 0));
+
+		lblResult = new JLabel(" ");
+		lblResult.setFont(Theme.BODY);
+		lblResult.setForeground(Theme.MUTED);
+		pnlToolbar.add(lblResult, BorderLayout.CENTER);
+
+		JPanel pnlButtons = new JPanel();
+		pnlButtons.setOpaque(false);
+		pnlToolbar.add(pnlButtons, BorderLayout.EAST);
+		pnlButtons.setLayout(new FlowLayout(FlowLayout.RIGHT, 8, 0));
+
+		AppButton btnReset = new AppButton("Reset password", NavIcon.KEY);
+		btnReset.addActionListener(new ActionListener() {
+			public void actionPerformed(ActionEvent e) {
+				resetPassword();
+			}
+		});
+		pnlButtons.add(btnReset);
+
+		AppButton btnActivate = new AppButton("Activate", NavIcon.CHECK);
+		btnActivate.addActionListener(new ActionListener() {
+			public void actionPerformed(ActionEvent e) {
+				changeActive(true);
+			}
+		});
+		pnlButtons.add(btnActivate);
+
+		AppButton btnDeactivate = new AppButton("Deactivate", NavIcon.CLOSE);
+		btnDeactivate.setForeground(Theme.RED);
+		btnDeactivate.addActionListener(new ActionListener() {
+			public void actionPerformed(ActionEvent e) {
+				changeActive(false);
+			}
+		});
+		pnlButtons.add(btnDeactivate);
+
+		btnAddAdmin = new AppButton("Add admin", NavIcon.PLUS);
+		btnAddAdmin.addActionListener(new ActionListener() {
+			public void actionPerformed(ActionEvent e) {
+				openForm(UserFormDialog.ADD_ADMIN, null);
+			}
+		});
+		pnlButtons.add(btnAddAdmin);
+
+		AppButton btnAddAgent = new AppButton("Add agent");
+		btnAddAgent.setIcon(new NavIcon(NavIcon.PLUS));
+		btnAddAgent.addActionListener(new ActionListener() {
+			public void actionPerformed(ActionEvent e) {
+				openForm(UserFormDialog.ADD_AGENT, null);
+			}
+		});
+		pnlButtons.add(btnAddAgent);
 
 		AppScrollPane scrollTable = new AppScrollPane();
 		add(scrollTable, BorderLayout.CENTER);
@@ -53,52 +117,13 @@ public class ManageUsersPanel extends JPanel implements DashboardSection {
 		tableModel = new ReadOnlyTableModel(
 				new String[] { "Username", "Role", "Name", "Contact Number", "Created By", "Status" });
 		table.setModel(tableModel);
+		table.dimUntilSelected(new AppButton[] { btnReset, btnActivate, btnDeactivate });
 		scrollTable.setViewportView(table);
+	}
 
-		JPanel pnlButtons = new JPanel();
-		pnlButtons.setOpaque(false);
-		add(pnlButtons, BorderLayout.SOUTH);
-		pnlButtons.setLayout(new FlowLayout(FlowLayout.RIGHT, 10, 0));
-
-		AppButton btnReset = new AppButton("Reset Password", Theme.BLUE);
-		btnReset.addActionListener(new ActionListener() {
-			public void actionPerformed(ActionEvent e) {
-				resetPassword();
-			}
-		});
-		pnlButtons.add(btnReset);
-
-		AppButton btnActivate = new AppButton("Activate", Theme.GRAY);
-		btnActivate.addActionListener(new ActionListener() {
-			public void actionPerformed(ActionEvent e) {
-				changeActive(true);
-			}
-		});
-		pnlButtons.add(btnActivate);
-
-		AppButton btnDeactivate = new AppButton("Deactivate", Theme.RED);
-		btnDeactivate.addActionListener(new ActionListener() {
-			public void actionPerformed(ActionEvent e) {
-				changeActive(false);
-			}
-		});
-		pnlButtons.add(btnDeactivate);
-
-		btnAddAdmin = new AppButton("+ Add Admin", Theme.GRAY);
-		btnAddAdmin.addActionListener(new ActionListener() {
-			public void actionPerformed(ActionEvent e) {
-				openForm(UserFormDialog.ADD_ADMIN, null);
-			}
-		});
-		pnlButtons.add(btnAddAdmin);
-
-		AppButton btnAddAgent = new AppButton("+ Add Agent");
-		btnAddAgent.addActionListener(new ActionListener() {
-			public void actionPerformed(ActionEvent e) {
-				openForm(UserFormDialog.ADD_AGENT, null);
-			}
-		});
-		pnlButtons.add(btnAddAgent);
+	@Override
+	public String getPageSubtitle() {
+		return "Accounts of the Owner, Admins and Agents";
 	}
 
 	/** The logged-in Owner or Admin. Only the Owner sees "+ Add Admin". */
@@ -140,6 +165,8 @@ public class ManageUsersPanel extends JPanel implements DashboardSection {
 			tableModel.addRow(new Object[] { u.getUsername(), u.getRoleLabel(), name, contact,
 					creatorName(u.getCreatedBy()), u.isActive() ? "Active" : "Deactivated" });
 		}
+		lblResult.setText(shown.size() + (shown.size() == 1 ? " account" : " accounts")
+				+ ". Select one to reset its password or change its status.");
 	}
 
 	// who created the account ("Installation" for the Owner made by schema.sql)

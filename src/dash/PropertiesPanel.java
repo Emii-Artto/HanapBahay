@@ -3,8 +3,6 @@ package dash;
 import java.awt.BorderLayout;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
-import java.awt.GridBagConstraints;
-import java.awt.GridBagLayout;
 import java.awt.GridLayout;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
@@ -45,7 +43,6 @@ public class PropertiesPanel extends JPanel implements DashboardSection {
 	private boolean browseMode = false;
 	private ArrayList<Property> shown = new ArrayList<Property>(); // the properties in the table, row by row
 
-	private HeroBanner banner;
 	private JPanel pnlCards;
 	private StatCard cardProperties;
 	private StatCard cardClients;
@@ -77,30 +74,7 @@ public class PropertiesPanel extends JPanel implements DashboardSection {
 		add(pnlTop, BorderLayout.NORTH);
 		pnlTop.setLayout(new BorderLayout(0, 14));
 
-		// ---- page heading, with Add Property on the right ----
-		JPanel pnlHeader = new JPanel();
-		pnlHeader.setOpaque(false);
-		pnlTop.add(pnlHeader, BorderLayout.NORTH);
-		pnlHeader.setLayout(new BorderLayout(12, 0));
-
-		banner = new HeroBanner();
-		pnlHeader.add(banner, BorderLayout.CENTER);
-
-		JPanel pnlHeaderButtons = new JPanel();
-		pnlHeaderButtons.setOpaque(false);
-		pnlHeader.add(pnlHeaderButtons, BorderLayout.EAST);
-		pnlHeaderButtons.setLayout(new GridBagLayout());
-
-		btnAdd = new AppButton("Add Property");
-		btnAdd.setIcon(new NavIcon(NavIcon.PLUS));
-		btnAdd.addActionListener(new ActionListener() {
-			public void actionPerformed(ActionEvent e) {
-				openForm(null);
-			}
-		});
-		pnlHeaderButtons.add(btnAdd, new GridBagConstraints());
-
-		// ---- number cards ----
+		// ---- number cards (the page title is in the top bar of the window) ----
 		pnlCards = new JPanel();
 		pnlCards.setOpaque(false);
 		pnlTop.add(pnlCards, BorderLayout.CENTER);
@@ -280,9 +254,7 @@ public class PropertiesPanel extends JPanel implements DashboardSection {
 		pnlToolbar.add(pnlButtons, BorderLayout.EAST);
 		pnlButtons.setLayout(new FlowLayout(FlowLayout.RIGHT, 8, 0));
 
-		AppButton btnGallery = new AppButton("View Photos & Details", Theme.CARD);
-		btnGallery.setIcon(new NavIcon(NavIcon.PHOTO));
-		btnGallery.setOutline(Theme.CARD_BORDER);
+		AppButton btnGallery = new AppButton("Photos and details", NavIcon.PHOTO);
 		btnGallery.addActionListener(new ActionListener() {
 			public void actionPerformed(ActionEvent e) {
 				openGallery();
@@ -290,9 +262,7 @@ public class PropertiesPanel extends JPanel implements DashboardSection {
 		});
 		pnlButtons.add(btnGallery);
 
-		btnEdit = new AppButton("Edit", Theme.CARD);
-		btnEdit.setIcon(new NavIcon(NavIcon.EDIT));
-		btnEdit.setOutline(Theme.CARD_BORDER);
+		btnEdit = new AppButton("Edit", NavIcon.EDIT);
 		btnEdit.addActionListener(new ActionListener() {
 			public void actionPerformed(ActionEvent e) {
 				Property selected = getSelected();
@@ -303,16 +273,23 @@ public class PropertiesPanel extends JPanel implements DashboardSection {
 		});
 		pnlButtons.add(btnEdit);
 
-		btnDelete = new AppButton("Delete", Theme.CARD);
-		btnDelete.setIcon(new NavIcon(NavIcon.DELETE));
+		btnDelete = new AppButton("Delete", NavIcon.DELETE);
 		btnDelete.setForeground(Theme.RED);
-		btnDelete.setOutline(Theme.CARD_BORDER);
 		btnDelete.addActionListener(new ActionListener() {
 			public void actionPerformed(ActionEvent e) {
 				deleteSelected();
 			}
 		});
 		pnlButtons.add(btnDelete);
+
+		btnAdd = new AppButton("Add property");
+		btnAdd.setIcon(new NavIcon(NavIcon.PLUS));
+		btnAdd.addActionListener(new ActionListener() {
+			public void actionPerformed(ActionEvent e) {
+				openForm(null);
+			}
+		});
+		pnlButtons.add(btnAdd);
 
 		AppScrollPane scrollTable = new AppScrollPane();
 		scrollTable.setBorder(new EmptyBorder(0, 0, 0, 0));
@@ -338,6 +315,7 @@ public class PropertiesPanel extends JPanel implements DashboardSection {
 		table.getColumnModel().getColumn(3).setPreferredWidth(220);
 		table.getColumnModel().getColumn(4).setMinWidth(140);
 		table.getColumnModel().getColumn(4).setMaxWidth(170);
+		table.dimUntilSelected(new AppButton[] { btnGallery, btnEdit, btnDelete });
 		table.addMouseListener(new MouseAdapter() {
 			@Override
 			public void mouseClicked(MouseEvent e) {
@@ -359,6 +337,12 @@ public class PropertiesPanel extends JPanel implements DashboardSection {
 		return browseMode ? "Find Your Perfect Property" : "Properties";
 	}
 
+	@Override
+	public String getPageSubtitle() {
+		return browseMode ? "Available properties. Double-click one to see its photos."
+				: "Your listings, photos and prices";
+	}
+
 	/** Client Browse Mode: read-only, Available properties only (3.2.4, 5.4.7). */
 	public void setBrowseMode(boolean browseMode) {
 		this.browseMode = browseMode;
@@ -369,11 +353,6 @@ public class PropertiesPanel extends JPanel implements DashboardSection {
 		cboStatus.setEnabled(!browseMode);
 		if (browseMode) {
 			cboStatus.setSelectedItem("Available");
-			banner.setTitle("Available Properties");
-			banner.setSubtitle("Search and filter, then double-click a property to see its photos.");
-		} else {
-			banner.setTitle("Property Listings");
-			banner.setSubtitle("Manage and organize your property listings.");
 		}
 	}
 
@@ -428,15 +407,27 @@ public class PropertiesPanel extends JPanel implements DashboardSection {
 			String id = "P" + String.format("%03d", p.getPropertyId());
 			String caption = p.getDeveloper() == null || p.getDeveloper().trim().isEmpty() ? p.getPropertyType()
 					: p.getDeveloper();
+			// a condo unit has no lot of its own, so its floor area is shown instead
+			boolean condo = Property.CONDOMINIUM.equals(p.getPropertyType());
+			double area = condo ? p.getFloorArea() : p.getLotArea();
 			// one row = one card: photo | title | location and price | type and area | status
 			tableModel.addRow(new Object[] { thumbnail, new String[] { p.getTitle(), caption, id },
 					new String[] { p.getLocation(), "Location", BaseService.peso(p.getPrice()), "Price" },
-					new String[] { p.getSubtype(), p.getPropertyType(), String.format("%,.0f sqm", p.getLotArea()),
-							"Lot area" },
+					new String[] { p.getSubtype(), p.getPropertyType(),
+							area > 0 ? String.format("%,.0f sqm", area) : "-", condo ? "Floor area" : "Lot area" },
 					ReportGenerator.titleCase(p.getStatus()) });
 		}
-		lblResult.setText("Showing " + service.getMessage() + (browseMode ? " (available only)" : "")
-				+ ". Double-click a property to see its photos.");
+		lblResult.setText("Showing " + service.getMessage() + (browseMode ? " (available only)" : ""));
+		boolean filtered = !txtKeyword.getText().trim().isEmpty() || !txtLocation.getText().trim().isEmpty()
+				|| !txtMinPrice.getText().trim().isEmpty() || !txtMaxPrice.getText().trim().isEmpty()
+				|| cboType.getSelectedIndex() > 0 || (!browseMode && cboStatus.getSelectedIndex() > 0);
+		if (filtered) {
+			table.setEmptyMessage(NavIcon.SEARCH, "No properties match these filters", "Click Reset to see every listing.");
+		} else if (browseMode) {
+			table.setEmptyMessage(NavIcon.PROPERTIES, "No available properties right now", "Please ask the agent for help.");
+		} else {
+			table.setEmptyMessage(NavIcon.PROPERTIES, "No properties yet", "Click Add property to list your first one.");
+		}
 
 		// suggestions for the Keyword box: the titles and locations of the agent's listings
 		// (in Client Browse Mode only the Available ones, so the buyer sees nothing else)

@@ -87,6 +87,11 @@ public class AdminOverviewPanel extends JPanel implements DashboardSection {
 	}
 
 	@Override
+	public String getPageSubtitle() {
+		return "How every agent is doing";
+	}
+
+	@Override
 	public void refresh() {
 		ReportGenerator reports = AppContext.reportGenerator();
 		ArrayList<Property> properties = reports.getProperties(0); // 0 = all agents

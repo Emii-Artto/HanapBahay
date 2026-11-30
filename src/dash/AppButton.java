@@ -1,5 +1,6 @@
 package dash;
 
+import java.awt.AlphaComposite;
 import java.awt.Color;
 import java.awt.Cursor;
 import java.awt.Graphics;
@@ -18,12 +19,15 @@ import javax.swing.border.EmptyBorder;
  * text and background in the Properties view like any button.
  * Gold buttons have dark text; any other background color gets white text.
  * setOutline(color) draws a thin border, for quieter buttons such as Edit.
+ * setDimmed(true) draws the button faded (e.g. Edit while no row is selected); it can still
+ * be clicked, and the page then explains what to select first.
  */
 public class AppButton extends JButton {
 
 	private static final long serialVersionUID = 1L;
 	private Color normalColor;
 	private Color outline; // null = no border line
+	private boolean dimmed = false;
 
 	public AppButton() {
 		this("Button", Theme.GOLD);
@@ -31,6 +35,13 @@ public class AppButton extends JButton {
 
 	public AppButton(String text) {
 		this(text, Theme.GOLD);
+	}
+
+	/** OVERLOADING: a quiet outlined button with an icon, e.g. new AppButton("Edit", NavIcon.EDIT). */
+	public AppButton(String text, String iconType) {
+		this(text, Theme.CARD);
+		setOutline(Theme.CARD_BORDER);
+		setIcon(new NavIcon(iconType));
 	}
 
 	public AppButton(String text, Color background) {
@@ -79,6 +90,15 @@ public class AppButton extends JButton {
 		repaint();
 	}
 
+	public boolean isDimmed() {
+		return dimmed;
+	}
+
+	public void setDimmed(boolean dimmed) {
+		this.dimmed = dimmed;
+		repaint();
+	}
+
 	/** A little lighter for the hover effect (works for dark colors too). */
 	private Color lighter(Color c) {
 		return new Color(Math.min(255, c.getRed() + 18), Math.min(255, c.getGreen() + 18),
@@ -90,6 +110,9 @@ public class AppButton extends JButton {
 	protected void paintComponent(Graphics g) {
 		Graphics2D g2 = (Graphics2D) g.create();
 		g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+		if (dimmed) {
+			g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.4f)); // faded look
+		}
 		Color fill = getBackground();
 		if (getModel().isPressed()) {
 			fill = fill.darker();
@@ -100,7 +123,7 @@ public class AppButton extends JButton {
 			g2.setColor(outline);
 			g2.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 10, 10);
 		}
+		super.paintComponent(g2); // the text and icon, faded too when dimmed
 		g2.dispose();
-		super.paintComponent(g);
 	}
 }

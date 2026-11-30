@@ -10,7 +10,10 @@ import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
+import javax.swing.Timer;
 import javax.swing.border.EmptyBorder;
+import javax.swing.event.DocumentEvent;
+import javax.swing.event.DocumentListener;
 
 import hanapbahay.AppContext;
 import model.Agent;
@@ -28,6 +31,7 @@ public class ClientsPanel extends JPanel implements DashboardSection {
 	private Agent agent;
 	private ArrayList<Client> shown = new ArrayList<Client>();
 	private AppTextField txtSearch;
+	private Timer searchTimer; // waits until the user stops typing, then searches
 	private JLabel lblResult;
 	private AppTable table;
 	private ReadOnlyTableModel tableModel;
@@ -37,66 +41,66 @@ public class ClientsPanel extends JPanel implements DashboardSection {
 		setBorder(new EmptyBorder(18, 24, 18, 24));
 		setLayout(new BorderLayout(0, 14));
 
-		// ---- search ----
+		JPanel pnlTop = new JPanel();
+		pnlTop.setOpaque(false);
+		add(pnlTop, BorderLayout.NORTH);
+		pnlTop.setLayout(new BorderLayout(0, 14));
+
+		// ---- search (filters while typing, like the Properties page) ----
 		CardPanel pnlSearch = new CardPanel();
-		add(pnlSearch, BorderLayout.NORTH);
+		pnlTop.add(pnlSearch, BorderLayout.NORTH);
 		pnlSearch.setLayout(new BorderLayout(10, 6));
 
 		CaptionLabel lblSearch = new CaptionLabel("Search by name or contact number");
 		pnlSearch.add(lblSearch, BorderLayout.NORTH);
 
 		txtSearch = new AppTextField();
+		txtSearch.setPlaceholder("Type a name or contact number");
 		txtSearch.addActionListener(new ActionListener() {
 			public void actionPerformed(ActionEvent e) {
-				refresh(); // pressing Enter searches
+				refresh(); // pressing Enter searches right away
 			}
 		});
 		pnlSearch.add(txtSearch, BorderLayout.CENTER);
 
-		JPanel pnlSearchButtons = new JPanel();
-		pnlSearchButtons.setOpaque(false);
-		pnlSearch.add(pnlSearchButtons, BorderLayout.EAST);
-		pnlSearchButtons.setLayout(new FlowLayout(FlowLayout.RIGHT, 8, 0));
-
-		AppButton btnSearch = new AppButton("Search");
-		btnSearch.addActionListener(new ActionListener() {
+		// when the user stops typing for 0.3 seconds, the list is searched again
+		searchTimer = new Timer(300, new ActionListener() {
 			public void actionPerformed(ActionEvent e) {
 				refresh();
 			}
 		});
-		pnlSearchButtons.add(btnSearch);
+		searchTimer.setRepeats(false);
+		txtSearch.getDocument().addDocumentListener(new DocumentListener() {
+			public void insertUpdate(DocumentEvent e) {
+				searchTimer.restart();
+			}
 
-		AppButton btnReset = new AppButton("Reset", Theme.GRAY);
-		btnReset.addActionListener(new ActionListener() {
-			public void actionPerformed(ActionEvent e) {
-				txtSearch.setText("");
-				refresh();
+			public void removeUpdate(DocumentEvent e) {
+				searchTimer.restart();
+			}
+
+			public void changedUpdate(DocumentEvent e) {
+				searchTimer.restart();
 			}
 		});
-		pnlSearchButtons.add(btnReset);
+
+		// ---- toolbar: how many clients on the left, the actions on the right ----
+		JPanel pnlToolbar = new JPanel();
+		pnlToolbar.setOpaque(false);
+		pnlTop.add(pnlToolbar, BorderLayout.SOUTH);
+		pnlToolbar.setLayout(new BorderLayout(12, 0));
 
 		lblResult = new JLabel(" ");
 		lblResult.setFont(Theme.BODY);
 		lblResult.setForeground(Theme.MUTED);
-		pnlSearch.add(lblResult, BorderLayout.SOUTH);
+		pnlToolbar.add(lblResult, BorderLayout.CENTER);
 
-		// ---- table ----
-		AppScrollPane scrollTable = new AppScrollPane();
-		add(scrollTable, BorderLayout.CENTER);
-
-		table = new AppTable();
-		tableModel = new ReadOnlyTableModel(
-				new String[] { "Name", "Contact Number", "Email", "Budget", "Preferred Location", "Preferred Type" });
-		table.setModel(tableModel);
-		scrollTable.setViewportView(table);
-
-		// ---- buttons ----
 		JPanel pnlButtons = new JPanel();
 		pnlButtons.setOpaque(false);
-		add(pnlButtons, BorderLayout.SOUTH);
-		pnlButtons.setLayout(new FlowLayout(FlowLayout.RIGHT, 10, 0));
+		pnlToolbar.add(pnlButtons, BorderLayout.EAST);
+		pnlButtons.setLayout(new FlowLayout(FlowLayout.RIGHT, 8, 0));
 
-		AppButton btnMatches = new AppButton("Find Matches", Theme.BLUE);
+		AppButton btnMatches = new AppButton("Find matches", NavIcon.SEARCH);
 		btnMatches.addActionListener(new ActionListener() {
 			public void actionPerformed(ActionEvent e) {
 				findMatches();
@@ -104,7 +108,7 @@ public class ClientsPanel extends JPanel implements DashboardSection {
 		});
 		pnlButtons.add(btnMatches);
 
-		AppButton btnEdit = new AppButton("Edit", Theme.GRAY);
+		AppButton btnEdit = new AppButton("Edit", NavIcon.EDIT);
 		btnEdit.addActionListener(new ActionListener() {
 			public void actionPerformed(ActionEvent e) {
 				Client selected = getSelected();
@@ -115,7 +119,8 @@ public class ClientsPanel extends JPanel implements DashboardSection {
 		});
 		pnlButtons.add(btnEdit);
 
-		AppButton btnDelete = new AppButton("Delete", Theme.RED);
+		AppButton btnDelete = new AppButton("Delete", NavIcon.DELETE);
+		btnDelete.setForeground(Theme.RED);
 		btnDelete.addActionListener(new ActionListener() {
 			public void actionPerformed(ActionEvent e) {
 				deleteSelected();
@@ -123,13 +128,30 @@ public class ClientsPanel extends JPanel implements DashboardSection {
 		});
 		pnlButtons.add(btnDelete);
 
-		AppButton btnAdd = new AppButton("+ Add Client");
+		AppButton btnAdd = new AppButton("Add client");
+		btnAdd.setIcon(new NavIcon(NavIcon.PLUS));
 		btnAdd.addActionListener(new ActionListener() {
 			public void actionPerformed(ActionEvent e) {
 				openForm(null);
 			}
 		});
 		pnlButtons.add(btnAdd);
+
+		// ---- table ----
+		AppScrollPane scrollTable = new AppScrollPane();
+		add(scrollTable, BorderLayout.CENTER);
+
+		table = new AppTable();
+		tableModel = new ReadOnlyTableModel(
+				new String[] { "Name", "Contact Number", "Email", "Budget", "Preferred Location", "Preferred Type" });
+		table.setModel(tableModel);
+		table.dimUntilSelected(new AppButton[] { btnMatches, btnEdit, btnDelete });
+		scrollTable.setViewportView(table);
+	}
+
+	@Override
+	public String getPageSubtitle() {
+		return "Your buyers and what they're looking for";
 	}
 
 	@Override
@@ -155,7 +177,12 @@ public class ClientsPanel extends JPanel implements DashboardSection {
 					BaseService.peso(c.getBudget()), c.getPreferredLocation(), c.getPreferredType() });
 		}
 		lblResult.setText(shown.size() + (shown.size() == 1 ? " client" : " clients")
-				+ ". Select a client and click Find Matches to see properties that fit.");
+				+ ". Select one, then Find matches to see properties that fit.");
+		if (txtSearch.getText().trim().isEmpty()) {
+			table.setEmptyMessage(NavIcon.CLIENTS, "No clients yet", "Click Add client to register a buyer.");
+		} else {
+			table.setEmptyMessage(NavIcon.SEARCH, "No clients match your search", "Check the spelling, or clear the search box.");
+		}
 	}
 
 	private Client getSelected() {

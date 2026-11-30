@@ -20,4 +20,7 @@ public interface DashboardSection {
 
 	/** The title shown in the top bar. */
 	String getPageTitle();
+
+	/** The short line under the title in the top bar, different for every page. */
+	String getPageSubtitle();
 }

@@ -38,8 +38,12 @@ public class BaseService {
 		}
 	}
 
-	// Formats an amount of money the same way everywhere, e.g. PHP 3,500,000.00
+	// Formats an amount of money the same way everywhere, e.g. PHP 3,500,000
+	// (centavos are shown only when there are some, e.g. PHP 3,500,000.50)
 	public static String peso(double amount) {
+		if (amount == Math.rint(amount)) {
+			return "PHP " + String.format("%,.0f", amount);
+		}
 		return "PHP " + String.format("%,.2f", amount);
 	}
 }

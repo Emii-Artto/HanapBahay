@@ -33,6 +33,7 @@ public class AdminDashboard extends JFrame {
 	private JPanel contentPane;
 	private JPanel pnlContent;
 	private JLabel lblPageTitle;
+	private JLabel lblPageSubtitle; // a short line under the title, from the open page
 	private JLabel lblAdminName;
 	private JLabel lblAdminRole;
 	private NavButton btnOverview;
@@ -183,17 +184,17 @@ public class AdminDashboard extends JFrame {
 		lblPageTitle.setForeground(Theme.WHITE);
 		pnlTitle.add(lblPageTitle);
 
-		JLabel lblSubtitle = new JLabel("All agents, accounts and reports in one place.");
-		lblSubtitle.setFont(Theme.SMALL);
-		lblSubtitle.setForeground(Theme.MUTED);
-		pnlTitle.add(lblSubtitle);
+		lblPageSubtitle = new JLabel("How every agent is doing");
+		lblPageSubtitle.setFont(Theme.SMALL);
+		lblPageSubtitle.setForeground(Theme.MUTED);
+		pnlTitle.add(lblPageSubtitle);
 
 		JPanel pnlTopRight = new JPanel();
 		pnlTopRight.setOpaque(false);
 		pnlTopBar.add(pnlTopRight, BorderLayout.EAST);
 		pnlTopRight.setLayout(new GridBagLayout()); // keeps the button centered vertically
 
-		AppButton btnRefresh = new AppButton("Refresh");
+		AppButton btnRefresh = new AppButton("Refresh", NavIcon.REFRESH);
 		btnRefresh.addActionListener(new ActionListener() {
 			public void actionPerformed(ActionEvent e) {
 				overviewPanel.refresh();
@@ -241,6 +242,7 @@ public class AdminDashboard extends JFrame {
 		}
 		section.refresh(); // POLYMORPHISM: each panel's own refresh()
 		lblPageTitle.setText(section.getPageTitle());
+		lblPageSubtitle.setText(section.getPageSubtitle());
 		((CardLayout) pnlContent.getLayout()).show(pnlContent, name);
 	}
 

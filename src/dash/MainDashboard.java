@@ -41,6 +41,7 @@ public class MainDashboard extends JFrame {
 	private JPanel pnlSidebar;
 	private JPanel pnlContent;
 	private JLabel lblPageTitle;
+	private JLabel lblPageSubtitle; // a short line under the title, from the open page
 	private JLabel lblAgentName;
 	private JLabel lblAgentRole;
 	private AppButton btnClientMode;
@@ -230,17 +231,17 @@ public class MainDashboard extends JFrame {
 		lblPageTitle.setForeground(Theme.WHITE);
 		pnlTitle.add(lblPageTitle);
 
-		JLabel lblSlogan = new JLabel("Build more dreams. Sell more homes.");
-		lblSlogan.setFont(Theme.SMALL);
-		lblSlogan.setForeground(Theme.MUTED);
-		pnlTitle.add(lblSlogan);
+		lblPageSubtitle = new JLabel("Your profile, your numbers and your next viewings");
+		lblPageSubtitle.setFont(Theme.SMALL);
+		lblPageSubtitle.setForeground(Theme.MUTED);
+		pnlTitle.add(lblPageSubtitle);
 
 		JPanel pnlTopRight = new JPanel();
 		pnlTopRight.setOpaque(false);
 		pnlTopBar.add(pnlTopRight, BorderLayout.EAST);
 		pnlTopRight.setLayout(new GridBagLayout()); // keeps the button centered vertically
 
-		btnClientMode = new AppButton("● Start Client Browse Mode");
+		btnClientMode = new AppButton("Client browse mode", NavIcon.BROWSE);
 		btnClientMode.addActionListener(new ActionListener() {
 			public void actionPerformed(ActionEvent e) {
 				if (browsing) {
@@ -305,6 +306,7 @@ public class MainDashboard extends JFrame {
 			if (active) {
 				sections[i].refresh(); // POLYMORPHISM: runs that panel's own refresh()
 				lblPageTitle.setText(sections[i].getPageTitle());
+				lblPageSubtitle.setText(sections[i].getPageSubtitle());
 				((CardLayout) pnlContent.getLayout()).show(pnlContent, name);
 				currentSection = name;
 			}
@@ -326,8 +328,10 @@ public class MainDashboard extends JFrame {
 		pnlSidebar.setVisible(false);
 		browsePanel.refresh();
 		lblPageTitle.setText(browsePanel.getPageTitle());
+		lblPageSubtitle.setText(browsePanel.getPageSubtitle());
 		((CardLayout) pnlContent.getLayout()).show(pnlContent, BROWSE);
-		btnClientMode.setText("Exit Client Mode");
+		btnClientMode.setText("Exit client mode");
+		btnClientMode.setIcon(new NavIcon(NavIcon.LOGOUT));
 	}
 
 	/** Leaving the mode requires the agent to type the password again (3.2.4). */
@@ -347,7 +351,8 @@ public class MainDashboard extends JFrame {
 		}
 		browsing = false;
 		pnlSidebar.setVisible(true);
-		btnClientMode.setText("● Start Client Browse Mode");
+		btnClientMode.setText("Client browse mode");
+		btnClientMode.setIcon(new NavIcon(NavIcon.BROWSE));
 		openSection(currentSection);
 	}
 

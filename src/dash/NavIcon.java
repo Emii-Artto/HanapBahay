@@ -38,6 +38,11 @@ public class NavIcon implements Icon {
 	public static final String CHEVRON = "chevron";
 	public static final String EYE = "eye"; // show password
 	public static final String EYE_OFF = "eye-off"; // hide password
+	public static final String CHECK = "check";
+	public static final String CLOSE = "close";
+	public static final String REFRESH = "refresh";
+	public static final String PRINT = "print";
+	public static final String DOWNLOAD = "download";
 
 	private String type;
 	private int size;
@@ -154,6 +159,24 @@ public class NavIcon implements Icon {
 			if (EYE_OFF.equals(type)) {
 				g2.drawLine(3, 16, 15, 2); // a line across the eye
 			}
+		} else if (CHECK.equals(type)) {
+			g2.setStroke(new BasicStroke(2f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+			g2.drawPolyline(new int[] { 3, 7, 15 }, new int[] { 9, 13, 5 }, 3);
+		} else if (CLOSE.equals(type)) {
+			g2.setStroke(new BasicStroke(2f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+			g2.drawLine(4, 4, 14, 14);
+			g2.drawLine(14, 4, 4, 14);
+		} else if (REFRESH.equals(type)) {
+			g2.drawArc(3, 3, 12, 12, 40, 290); // an almost-closed circle
+			g2.drawPolyline(new int[] { 10, 14, 15 }, new int[] { 5, 5, 1 }, 3); // the arrow head
+		} else if (PRINT.equals(type)) {
+			g2.drawRect(5, 2, 8, 4);
+			g2.drawRoundRect(2, 6, 14, 7, 3, 3);
+			g2.drawRect(5, 11, 8, 5);
+		} else if (DOWNLOAD.equals(type)) {
+			g2.drawLine(9, 2, 9, 12);
+			g2.drawPolyline(new int[] { 5, 9, 13 }, new int[] { 8, 12, 8 }, 3);
+			g2.drawLine(3, 16, 15, 16);
 		}
 		g2.dispose();
 	}

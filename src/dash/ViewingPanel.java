@@ -39,8 +39,15 @@ public class ViewingPanel extends JPanel implements DashboardSection {
 		setBorder(new EmptyBorder(18, 24, 18, 24));
 		setLayout(new BorderLayout(0, 14));
 
-		CardPanel pnlFilter = new CardPanel();
-		add(pnlFilter, BorderLayout.NORTH);
+		// ---- toolbar: the filter on the left, the actions on the right ----
+		JPanel pnlToolbar = new JPanel();
+		pnlToolbar.setOpaque(false);
+		add(pnlToolbar, BorderLayout.NORTH);
+		pnlToolbar.setLayout(new BorderLayout(12, 0));
+
+		JPanel pnlFilter = new JPanel();
+		pnlFilter.setOpaque(false);
+		pnlToolbar.add(pnlFilter, BorderLayout.CENTER);
 		pnlFilter.setLayout(new FlowLayout(FlowLayout.LEFT, 10, 0));
 
 		pnlFilter.add(new CaptionLabel("Show"));
@@ -64,20 +71,12 @@ public class ViewingPanel extends JPanel implements DashboardSection {
 		lblResult.setForeground(Theme.MUTED);
 		pnlFilter.add(lblResult);
 
-		AppScrollPane scrollTable = new AppScrollPane();
-		add(scrollTable, BorderLayout.CENTER);
-
-		table = new AppTable();
-		tableModel = new ReadOnlyTableModel(new String[] { "Date", "Time", "Client", "Property", "Status" });
-		table.setModel(tableModel);
-		scrollTable.setViewportView(table);
-
 		JPanel pnlButtons = new JPanel();
 		pnlButtons.setOpaque(false);
-		add(pnlButtons, BorderLayout.SOUTH);
-		pnlButtons.setLayout(new FlowLayout(FlowLayout.RIGHT, 10, 0));
+		pnlToolbar.add(pnlButtons, BorderLayout.EAST);
+		pnlButtons.setLayout(new FlowLayout(FlowLayout.RIGHT, 8, 0));
 
-		AppButton btnCompleted = new AppButton("Mark Completed", Theme.BLUE);
+		AppButton btnCompleted = new AppButton("Mark completed", NavIcon.CHECK);
 		btnCompleted.addActionListener(new ActionListener() {
 			public void actionPerformed(ActionEvent e) {
 				changeStatus(Viewing.COMPLETED);
@@ -85,7 +84,8 @@ public class ViewingPanel extends JPanel implements DashboardSection {
 		});
 		pnlButtons.add(btnCompleted);
 
-		AppButton btnCancelled = new AppButton("Mark Cancelled", Theme.RED);
+		AppButton btnCancelled = new AppButton("Mark cancelled", NavIcon.CLOSE);
+		btnCancelled.setForeground(Theme.RED);
 		btnCancelled.addActionListener(new ActionListener() {
 			public void actionPerformed(ActionEvent e) {
 				changeStatus(Viewing.CANCELLED);
@@ -93,13 +93,28 @@ public class ViewingPanel extends JPanel implements DashboardSection {
 		});
 		pnlButtons.add(btnCancelled);
 
-		AppButton btnSchedule = new AppButton("+ Schedule Viewing");
+		AppButton btnSchedule = new AppButton("Schedule viewing");
+		btnSchedule.setIcon(new NavIcon(NavIcon.PLUS));
 		btnSchedule.addActionListener(new ActionListener() {
 			public void actionPerformed(ActionEvent e) {
 				openForm();
 			}
 		});
 		pnlButtons.add(btnSchedule);
+
+		AppScrollPane scrollTable = new AppScrollPane();
+		add(scrollTable, BorderLayout.CENTER);
+
+		table = new AppTable();
+		tableModel = new ReadOnlyTableModel(new String[] { "Date", "Time", "Client", "Property", "Status" });
+		table.setModel(tableModel);
+		table.dimUntilSelected(new AppButton[] { btnCompleted, btnCancelled });
+		scrollTable.setViewportView(table);
+	}
+
+	@Override
+	public String getPageSubtitle() {
+		return "Property visits with your buyers";
 	}
 
 	@Override
@@ -136,6 +151,12 @@ public class ViewingPanel extends JPanel implements DashboardSection {
 					ReportGenerator.propertyTitle(properties, v.getPropertyId()), status });
 		}
 		lblResult.setText(shown.size() + (shown.size() == 1 ? " viewing" : " viewings"));
+		if ("All".equals(filter)) {
+			table.setEmptyMessage(NavIcon.VIEWING, "No viewings yet", "Click Schedule viewing to book a visit for a client.");
+		} else {
+			table.setEmptyMessage(NavIcon.VIEWING, "No " + filter.toLowerCase() + " viewings",
+					"Choose All in Show to see every viewing.");
+		}
 	}
 
 	private void changeStatus(String newStatus) {

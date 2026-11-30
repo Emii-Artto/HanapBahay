@@ -68,7 +68,7 @@ public class ReportsPanel extends JPanel implements DashboardSection {
 		pnlToolbar.add(pnlActions, BorderLayout.EAST);
 		pnlActions.setLayout(new FlowLayout(FlowLayout.RIGHT, 8, 0));
 
-		AppButton btnRefresh = new AppButton("Refresh", Theme.GRAY);
+		AppButton btnRefresh = new AppButton("Refresh", NavIcon.REFRESH);
 		btnRefresh.addActionListener(new ActionListener() {
 			public void actionPerformed(ActionEvent e) {
 				refresh();
@@ -76,7 +76,7 @@ public class ReportsPanel extends JPanel implements DashboardSection {
 		});
 		pnlActions.add(btnRefresh);
 
-		AppButton btnPrint = new AppButton("Print", Theme.BLUE);
+		AppButton btnPrint = new AppButton("Print", NavIcon.PRINT);
 		btnPrint.addActionListener(new ActionListener() {
 			public void actionPerformed(ActionEvent e) {
 				printReport();
@@ -85,6 +85,7 @@ public class ReportsPanel extends JPanel implements DashboardSection {
 		pnlActions.add(btnPrint);
 
 		AppButton btnExport = new AppButton("Export CSV");
+		btnExport.setIcon(new NavIcon(NavIcon.DOWNLOAD));
 		btnExport.addActionListener(new ActionListener() {
 			public void actionPerformed(ActionEvent e) {
 				exportReport();
@@ -107,6 +108,8 @@ public class ReportsPanel extends JPanel implements DashboardSection {
 
 		table = new AppTable();
 		table.setModel(new ReadOnlyTableModel(new String[] { "Column 1", "Column 2" }));
+		table.setEmptyMessage(NavIcon.REPORTS, "Nothing to show in this report yet",
+				"It fills in as you add properties, clients, viewings and deals.");
 		scrollTable.setViewportView(table);
 
 		lblSummary = new JLabel(" ");
@@ -134,6 +137,34 @@ public class ReportsPanel extends JPanel implements DashboardSection {
 	}
 
 	@Override
+	public String getPageSubtitle() {
+		return agent == null ? "Summaries of every agent's records to print or export"
+				: "Summaries of your records to print or export";
+	}
+
+	/** Gives long values (titles, names, prices) more room so they are not cut off with "...". */
+	private void sizeColumns() {
+		String[] narrow = { "Listings", "Clients", "Viewings" };
+		String[] wide = { "Title", "Property", "Client", "Agent", "Name", "Email" };
+		String[] money = { "Price", "Budget", "Agreed Price", "Total Value", "Total Sales" };
+		for (int i = 0; i < table.getColumnCount(); i++) {
+			table.getColumnModel().getColumn(i).setPreferredWidth(120); // every other column
+		}
+		table.setColumnWidth("ID", 60);
+		table.setColumnWidth("Lot Area (sqm)", 130);
+		for (int i = 0; i < narrow.length; i++) {
+			table.setColumnWidth(narrow[i], 80);
+		}
+		for (int i = 0; i < wide.length; i++) {
+			table.setColumnWidth(wide[i], 190);
+		}
+		for (int i = 0; i < money.length; i++) {
+			table.setColumnWidth(money[i], 150);
+		}
+		table.setColumnWidth("Status", 120);
+	}
+
+	@Override
 	public void refresh() {
 		String name = (String) cboReport.getSelectedItem();
 		if (name == null) {
@@ -145,6 +176,7 @@ public class ReportsPanel extends JPanel implements DashboardSection {
 			model.addRow(row);
 		}
 		table.setModel(model);
+		sizeColumns();
 		lblReportTitle.setText(current.getTitle() + (agent == null ? " (all agents)" : ""));
 		lblSummary.setText(current.getSummary());
 	}

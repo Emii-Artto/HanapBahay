@@ -61,39 +61,55 @@ public class AgentPanel extends JPanel implements DashboardSection {
 		JPanel pnlProfileText = new JPanel();
 		pnlProfileText.setOpaque(false);
 		pnlProfile.add(pnlProfileText, BorderLayout.CENTER);
-		pnlProfileText.setLayout(new GridLayout(5, 1, 0, 2));
+		pnlProfileText.setLayout(new BorderLayout(0, 14));
+
+		// name and role on top
+		JPanel pnlNameRole = new JPanel();
+		pnlNameRole.setOpaque(false);
+		pnlProfileText.add(pnlNameRole, BorderLayout.NORTH);
+		pnlNameRole.setLayout(new GridLayout(2, 1, 0, 2));
 
 		lblName = new JLabel("Agent Name");
 		lblName.setFont(Theme.TITLE);
 		lblName.setForeground(Theme.WHITE);
-		pnlProfileText.add(lblName);
+		pnlNameRole.add(lblName);
 
 		lblRole = new JLabel("Real Estate Agent");
 		lblRole.setFont(Theme.BODY_BOLD);
 		lblRole.setForeground(Theme.GOLD);
-		pnlProfileText.add(lblRole);
+		pnlNameRole.add(lblRole);
 
-		lblUsername = new JLabel("Username:");
+		// the details below in three columns: a small caption above each value
+		JPanel pnlDetails = new JPanel();
+		pnlDetails.setOpaque(false);
+		pnlProfileText.add(pnlDetails, BorderLayout.CENTER);
+		pnlDetails.setLayout(new GridLayout(2, 3, 18, 4));
+
+		pnlDetails.add(new CaptionLabel("Username"));
+		pnlDetails.add(new CaptionLabel("Contact number"));
+		pnlDetails.add(new CaptionLabel("Email"));
+
+		lblUsername = new JLabel("-");
 		lblUsername.setFont(Theme.BODY);
-		lblUsername.setForeground(Theme.MUTED);
-		pnlProfileText.add(lblUsername);
+		lblUsername.setForeground(Theme.WHITE);
+		pnlDetails.add(lblUsername);
 
-		lblContact = new JLabel("Contact number:");
+		lblContact = new JLabel("-");
 		lblContact.setFont(Theme.BODY);
-		lblContact.setForeground(Theme.MUTED);
-		pnlProfileText.add(lblContact);
+		lblContact.setForeground(Theme.WHITE);
+		pnlDetails.add(lblContact);
 
-		lblEmail = new JLabel("Email:");
+		lblEmail = new JLabel("-");
 		lblEmail.setFont(Theme.BODY);
-		lblEmail.setForeground(Theme.MUTED);
-		pnlProfileText.add(lblEmail);
+		lblEmail.setForeground(Theme.WHITE);
+		pnlDetails.add(lblEmail);
 
 		JPanel pnlProfileButtons = new JPanel();
 		pnlProfileButtons.setOpaque(false);
 		pnlProfile.add(pnlProfileButtons, BorderLayout.EAST);
 		pnlProfileButtons.setLayout(new FlowLayout(FlowLayout.RIGHT, 0, 0));
 
-		AppButton btnEditProfile = new AppButton("Edit Profile");
+		AppButton btnEditProfile = new AppButton("Edit profile", NavIcon.EDIT);
 		btnEditProfile.addActionListener(new ActionListener() {
 			public void actionPerformed(ActionEvent e) {
 				editProfile();
@@ -146,7 +162,14 @@ public class AgentPanel extends JPanel implements DashboardSection {
 		tblViewings = new AppTable();
 		viewingsModel = new ReadOnlyTableModel(new String[] { "Date", "Time", "Client", "Property" });
 		tblViewings.setModel(viewingsModel);
+		tblViewings.setEmptyMessage(NavIcon.VIEWING, "No upcoming viewings",
+				"Scheduled visits from today on show here.");
 		scrollViewings.setViewportView(tblViewings);
+	}
+
+	@Override
+	public String getPageSubtitle() {
+		return "Your profile, your numbers and your next viewings";
 	}
 
 	public void setUser(User user) {
@@ -167,9 +190,9 @@ public class AgentPanel extends JPanel implements DashboardSection {
 	public void refresh() {
 		lblName.setText(agent.getFullName());
 		lblRole.setText(agent.getRoleLabel()); // Person's abstract method, Agent's version
-		lblUsername.setText("Username: " + (user == null ? "-" : user.getUsername()));
-		lblContact.setText("Contact number: " + agent.getContactNumber());
-		lblEmail.setText("Email: " + (agent.getEmail() == null || agent.getEmail().isEmpty() ? "-" : agent.getEmail()));
+		lblUsername.setText(user == null ? "-" : user.getUsername());
+		lblContact.setText(agent.getContactNumber());
+		lblEmail.setText(agent.getEmail() == null || agent.getEmail().isEmpty() ? "-" : agent.getEmail());
 
 		ReportGenerator reports = AppContext.reportGenerator();
 		int id = agent.getAgentId();
@@ -195,9 +218,6 @@ public class AgentPanel extends JPanel implements DashboardSection {
 						ReportGenerator.clientName(clients, v.getClientId()),
 						ReportGenerator.propertyTitle(properties, v.getPropertyId()) });
 			}
-		}
-		if (viewingsModel.getRowCount() == 0) {
-			viewingsModel.addRow(new Object[] { "No upcoming viewings", "", "", "" });
 		}
 	}
 

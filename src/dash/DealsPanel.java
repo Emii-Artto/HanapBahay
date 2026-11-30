@@ -41,8 +41,15 @@ public class DealsPanel extends JPanel implements DashboardSection {
 		setBorder(new EmptyBorder(18, 24, 18, 24));
 		setLayout(new BorderLayout(0, 14));
 
-		CardPanel pnlFilter = new CardPanel();
-		add(pnlFilter, BorderLayout.NORTH);
+		// ---- toolbar: the filter on the left, the actions on the right ----
+		JPanel pnlToolbar = new JPanel();
+		pnlToolbar.setOpaque(false);
+		add(pnlToolbar, BorderLayout.NORTH);
+		pnlToolbar.setLayout(new BorderLayout(12, 0));
+
+		JPanel pnlFilter = new JPanel();
+		pnlFilter.setOpaque(false);
+		pnlToolbar.add(pnlFilter, BorderLayout.CENTER);
 		pnlFilter.setLayout(new FlowLayout(FlowLayout.LEFT, 10, 0));
 
 		pnlFilter.add(new CaptionLabel("Show"));
@@ -66,21 +73,12 @@ public class DealsPanel extends JPanel implements DashboardSection {
 		lblResult.setForeground(Theme.MUTED);
 		pnlFilter.add(lblResult);
 
-		AppScrollPane scrollTable = new AppScrollPane();
-		add(scrollTable, BorderLayout.CENTER);
-
-		table = new AppTable();
-		tableModel = new ReadOnlyTableModel(
-				new String[] { "Date", "Client", "Property", "Payment Method", "Agreed Price", "Status" });
-		table.setModel(tableModel);
-		scrollTable.setViewportView(table);
-
 		JPanel pnlButtons = new JPanel();
 		pnlButtons.setOpaque(false);
-		add(pnlButtons, BorderLayout.SOUTH);
-		pnlButtons.setLayout(new FlowLayout(FlowLayout.RIGHT, 10, 0));
+		pnlToolbar.add(pnlButtons, BorderLayout.EAST);
+		pnlButtons.setLayout(new FlowLayout(FlowLayout.RIGHT, 8, 0));
 
-		AppButton btnComplete = new AppButton("Mark Completed (Sold)", Theme.BLUE);
+		AppButton btnComplete = new AppButton("Mark completed (sold)", NavIcon.CHECK);
 		btnComplete.addActionListener(new ActionListener() {
 			public void actionPerformed(ActionEvent e) {
 				changeStatus(Deal.COMPLETED);
@@ -88,7 +86,8 @@ public class DealsPanel extends JPanel implements DashboardSection {
 		});
 		pnlButtons.add(btnComplete);
 
-		AppButton btnCancel = new AppButton("Cancel Deal", Theme.RED);
+		AppButton btnCancel = new AppButton("Cancel deal", NavIcon.CLOSE);
+		btnCancel.setForeground(Theme.RED);
 		btnCancel.addActionListener(new ActionListener() {
 			public void actionPerformed(ActionEvent e) {
 				changeStatus(Deal.CANCELLED);
@@ -96,13 +95,29 @@ public class DealsPanel extends JPanel implements DashboardSection {
 		});
 		pnlButtons.add(btnCancel);
 
-		AppButton btnRecord = new AppButton("+ Record Deal");
+		AppButton btnRecord = new AppButton("Record deal");
+		btnRecord.setIcon(new NavIcon(NavIcon.PLUS));
 		btnRecord.addActionListener(new ActionListener() {
 			public void actionPerformed(ActionEvent e) {
 				openForm();
 			}
 		});
 		pnlButtons.add(btnRecord);
+
+		AppScrollPane scrollTable = new AppScrollPane();
+		add(scrollTable, BorderLayout.CENTER);
+
+		table = new AppTable();
+		tableModel = new ReadOnlyTableModel(
+				new String[] { "Date", "Client", "Property", "Payment Method", "Agreed Price", "Status" });
+		table.setModel(tableModel);
+		table.dimUntilSelected(new AppButton[] { btnComplete, btnCancel });
+		scrollTable.setViewportView(table);
+	}
+
+	@Override
+	public String getPageSubtitle() {
+		return "Reservations and sales, and how each buyer pays";
 	}
 
 	@Override
@@ -147,6 +162,13 @@ public class DealsPanel extends JPanel implements DashboardSection {
 		}
 		lblResult.setText(shown.size() + (shown.size() == 1 ? " deal" : " deals") + ", completed total "
 				+ BaseService.peso(completedTotal));
+		if ("All".equals(filter)) {
+			table.setEmptyMessage(NavIcon.DEALS, "No deals yet",
+					"Click Record deal when a buyer reserves or buys a property.");
+		} else {
+			table.setEmptyMessage(NavIcon.DEALS, "No " + filter.toLowerCase() + " deals",
+					"Choose All in Show to see every deal.");
+		}
 	}
 
 	private void changeStatus(String newStatus) {

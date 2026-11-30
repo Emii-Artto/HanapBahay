@@ -90,7 +90,7 @@ public class ReportGenerator extends BaseService {
 		for (Property p : properties) {
 			report.addRow(new String[] { "P" + String.format("%03d", p.getPropertyId()), p.getTitle(),
 					p.getPropertyType(), p.getSubtype(), p.getLocation(), peso(p.getPrice()),
-					String.format("%,.0f", p.getLotArea()), titleCase(p.getStatus()) });
+					p.getLotArea() > 0 ? String.format("%,.0f", p.getLotArea()) : "-", titleCase(p.getStatus()) });
 		}
 		report.setSummary(properties.size() + " registered " + (properties.size() == 1 ? "property" : "properties"));
 		return report;
