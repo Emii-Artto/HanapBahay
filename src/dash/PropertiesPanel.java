@@ -151,7 +151,7 @@ public class PropertiesPanel extends JPanel implements DashboardSection {
 		pnlFields1.add(cboType);
 
 		cboSubtype = new AppComboBox<String>();
-		cboSubtype.addItem(PropertyService.ALL);
+		fillSubtypes(); // starts with every subtype, because the type starts on "All"
 		pnlFields1.add(cboSubtype);
 
 		txtLocation = new AppTextField();
@@ -360,14 +360,28 @@ public class PropertiesPanel extends JPanel implements DashboardSection {
 		return agent == null ? 0 : agent.getAgentId();
 	}
 
+	/**
+	 * Fills the Subtype list for the chosen Property Type. With "All" it lists the subtypes of
+	 * every type. The subtype already chosen stays chosen if the new list still has it.
+	 */
 	private void fillSubtypes() {
 		String type = (String) cboType.getSelectedItem();
+		String chosen = (String) cboSubtype.getSelectedItem();
 		cboSubtype.removeAllItems();
 		cboSubtype.addItem(PropertyService.ALL);
 		if (type == null || PropertyService.ALL.equals(type)) {
-			return;
+			addSubtypes(PropertyService.getSubtypes(Property.HOUSE_AND_LOT));
+			addSubtypes(PropertyService.getSubtypes(Property.VACANT_LOT));
+			addSubtypes(PropertyService.getSubtypes(Property.CONDOMINIUM));
+		} else {
+			addSubtypes(PropertyService.getSubtypes(type));
 		}
-		String[] subtypes = PropertyService.getSubtypes(type);
+		if (chosen != null) {
+			cboSubtype.setSelectedItem(chosen); // stays on "All" if the new list does not have it
+		}
+	}
+
+	private void addSubtypes(String[] subtypes) {
 		for (int i = 0; i < subtypes.length; i++) {
 			cboSubtype.addItem(subtypes[i]);
 		}
@@ -376,6 +390,7 @@ public class PropertiesPanel extends JPanel implements DashboardSection {
 	private void resetFilters() {
 		txtKeyword.setText("");
 		cboType.setSelectedIndex(0);
+		cboSubtype.setSelectedIndex(0);
 		txtLocation.setText("");
 		txtMinPrice.setText("");
 		txtMaxPrice.setText("");
@@ -421,7 +436,7 @@ public class PropertiesPanel extends JPanel implements DashboardSection {
 		lblResult.setText("Showing " + service.getMessage() + (browseMode ? " (available only)" : ""));
 		boolean filtered = !txtKeyword.getText().trim().isEmpty() || !txtLocation.getText().trim().isEmpty()
 				|| !txtMinPrice.getText().trim().isEmpty() || !txtMaxPrice.getText().trim().isEmpty()
-				|| cboType.getSelectedIndex() > 0 || (!browseMode && cboStatus.getSelectedIndex() > 0);
+				|| cboType.getSelectedIndex() > 0 || cboSubtype.getSelectedIndex() > 0 || (!browseMode && cboStatus.getSelectedIndex() > 0);
 		if (filtered) {
 			table.setEmptyMessage(NavIcon.SEARCH, "No properties match these filters", "Click Reset to see every listing.");
 		} else if (browseMode) {
