@@ -205,6 +205,41 @@ public class UserService extends BaseService {
 	}
 
 	/**
+	 * Deletes an account for good. Same rules as Deactivate (Owner: Admins and Agents,
+	 * Admin: Agents only, never the Owner or yourself). It only works for an account with
+	 * no records, for example one made by mistake. An agent who resigned but still has
+	 * properties, clients, viewings or deals must be deactivated instead, so the agency's
+	 * records and reports stay complete.
+	 */
+	public boolean deleteAccount(User actor, int userId) {
+		User target = findManageable(actor, userId, "delete");
+		if (target == null) {
+			return false;
+		}
+		String name = "\"" + target.getUsername() + "\"";
+		int[] counts = userDAO.countAgentRecords(userId); // properties, clients, viewings, deals
+		if (counts[0] + counts[1] + counts[2] + counts[3] > 0) {
+			message = "Cannot delete " + name + " because this agent still has " + counts[0] + " property(ies), "
+					+ counts[1] + " client(s), " + counts[2] + " viewing(s) and " + counts[3] + " deal(s).\n"
+					+ "These are part of the agency's records and reports.\n\n"
+					+ "Use Deactivate instead: the account cannot log in, but the records are kept.";
+			return false;
+		}
+		int created = userDAO.countCreatedAccounts(userId);
+		if (created > 0) {
+			message = "Cannot delete " + name + " because this account created " + created + " other account(s).\n\n"
+					+ "Use Deactivate instead: the account cannot log in, but the history is kept.";
+			return false;
+		}
+		if (!userDAO.deleteAccount(userId)) {
+			message = "Cannot delete " + name + ". Please check the database connection.";
+			return false;
+		}
+		message = "The account " + name + " was deleted.";
+		return true;
+	}
+
+	/**
 	 * The account the actor wants to change, if the actor is allowed:
 	 * the Owner can change Admins and Agents; an Admin can change Agents only;
 	 * nobody can change the Owner or their own account here.

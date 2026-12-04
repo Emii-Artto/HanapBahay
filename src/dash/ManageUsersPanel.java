@@ -93,6 +93,15 @@ public class ManageUsersPanel extends JPanel implements DashboardSection {
 		});
 		pnlButtons.add(btnDeactivate);
 
+		AppButton btnDelete = new AppButton("Delete", NavIcon.DELETE);
+		btnDelete.setForeground(Theme.RED);
+		btnDelete.addActionListener(new ActionListener() {
+			public void actionPerformed(ActionEvent e) {
+				deleteSelected();
+			}
+		});
+		pnlButtons.add(btnDelete);
+
 		btnAddAdmin = new AppButton("Add admin", NavIcon.PLUS);
 		btnAddAdmin.addActionListener(new ActionListener() {
 			public void actionPerformed(ActionEvent e) {
@@ -117,7 +126,7 @@ public class ManageUsersPanel extends JPanel implements DashboardSection {
 		tableModel = new ReadOnlyTableModel(
 				new String[] { "Username", "Role", "Name", "Contact Number", "Created By", "Status" });
 		table.setModel(tableModel);
-		table.dimUntilSelected(new AppButton[] { btnReset, btnActivate, btnDeactivate });
+		table.dimUntilSelected(new AppButton[] { btnReset, btnActivate, btnDeactivate, btnDelete });
 		scrollTable.setViewportView(table);
 	}
 
@@ -131,9 +140,9 @@ public class ManageUsersPanel extends JPanel implements DashboardSection {
 		this.actor = actor;
 		btnAddAdmin.setVisible(actor.canManageAdmins());
 		if (actor.isOwner()) {
-			lblInfo.setText("You are the Owner (highest authority): you can add, reset and deactivate Admins and Agents.");
+			lblInfo.setText("You are the Owner (highest authority): you can add, reset, deactivate and delete Admins and Agents.");
 		} else {
-			lblInfo.setText("You are an Admin: you can add, reset and deactivate Agents. Only the Owner can manage Admins.");
+			lblInfo.setText("You are an Admin: you can add, reset, deactivate and delete Agents. Only the Owner can manage Admins.");
 		}
 	}
 
@@ -166,7 +175,37 @@ public class ManageUsersPanel extends JPanel implements DashboardSection {
 					creatorName(u.getCreatedBy()), u.isActive() ? "Active" : "Deactivated" });
 		}
 		lblResult.setText(shown.size() + (shown.size() == 1 ? " account" : " accounts")
-				+ ". Select one to reset its password or change its status.");
+				+ ". Active accounts are listed first.");
+	}
+
+	/**
+	 * Deletes the selected account after a second check ("No, keep it" is the default).
+	 * UserService refuses if the agent still has records, and tells the user to Deactivate instead.
+	 */
+	private void deleteSelected() {
+		User selected = getSelected();
+		if (selected == null) {
+			return;
+		}
+		int row = table.getSelectedRow();
+		String question = "Do you really want to delete this account?\n\n"
+				+ "Username:  " + selected.getUsername() + "\n"
+				+ "Role:  " + selected.getRoleLabel() + "\n"
+				+ "Name:  " + tableModel.getValueAt(row, 2) + "\n\n"
+				+ "This cannot be undone. If the agent resigned, Deactivate keeps their records.";
+		String[] choices = { "Yes, delete it", "No, keep it" };
+		int answer = JOptionPane.showOptionDialog(this, question, "Delete Account", JOptionPane.YES_NO_OPTION,
+				JOptionPane.WARNING_MESSAGE, null, choices, choices[1]);
+		if (answer != 0) { // 0 = "Yes, delete it"; "No" or closing the box keeps the account
+			return;
+		}
+		UserService service = AppContext.userService();
+		if (service.deleteAccount(actor, selected.getUserId())) {
+			refresh();
+			JOptionPane.showMessageDialog(this, service.getMessage(), getPageTitle(), JOptionPane.INFORMATION_MESSAGE);
+		} else {
+			JOptionPane.showMessageDialog(this, service.getMessage(), getPageTitle(), JOptionPane.WARNING_MESSAGE);
+		}
 	}
 
 	// who created the account ("Installation" for the Owner made by schema.sql)

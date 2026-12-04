@@ -20,7 +20,17 @@ public interface UserDao {
 	/** Saves a new login account with a temporary password. Returns the new user_id, or 0 if it failed. */
 	int addAccount(String username, String passwordHash, String role, int createdBy);
 
+	/** Deletes the login account and, for an agent, its profile too. */
 	boolean deleteAccount(int userId);
+
+	/**
+	 * What an agent still owns, as an array of 4 counts:
+	 * [0] properties, [1] clients, [2] viewings, [3] deals. All zero for an Admin.
+	 */
+	int[] countAgentRecords(int userId);
+
+	/** How many accounts this user created (created_by). */
+	int countCreatedAccounts(int userId);
 
 	boolean setActive(int userId, boolean active);
 

@@ -70,7 +70,8 @@ public class MySqlUserDao extends MySqlBaseDao implements UserDao {
 			return users;
 		}
 		try {
-			PreparedStatement ps = conn.prepareStatement("SELECT * FROM users ORDER BY role, username");
+			// active accounts first, deactivated ones at the bottom
+			PreparedStatement ps = conn.prepareStatement("SELECT * FROM users ORDER BY is_active DESC, role, username");
 			ResultSet rs = ps.executeQuery();
 			while (rs.next()) {
 				users.add(toUser(rs));
@@ -165,15 +166,79 @@ public class MySqlUserDao extends MySqlBaseDao implements UserDao {
 			return false;
 		}
 		try {
-			PreparedStatement ps = conn.prepareStatement("DELETE FROM users WHERE user_id = ?");
-			ps.setInt(1, userId);
-			return ps.executeUpdate() > 0;
+			// both deletes succeed together or not at all
+			conn.setAutoCommit(false);
+			PreparedStatement psAgent = conn.prepareStatement("DELETE FROM agents WHERE user_id = ?");
+			psAgent.setInt(1, userId);
+			psAgent.executeUpdate(); // an Admin has no agent profile, so this can delete 0 rows
+			PreparedStatement psUser = conn.prepareStatement("DELETE FROM users WHERE user_id = ?");
+			psUser.setInt(1, userId);
+			boolean deleted = psUser.executeUpdate() > 0;
+			if (deleted) {
+				conn.commit();
+			} else {
+				conn.rollback();
+			}
+			return deleted;
 		} catch (SQLException e) {
 			printError("Delete account", e);
+			try {
+				conn.rollback();
+			} catch (SQLException e2) {
+				printError("Undo delete account", e2);
+			}
 			return false;
 		} finally {
 			close(conn);
 		}
+	}
+
+	@Override
+	public int[] countAgentRecords(int userId) {
+		int[] counts = new int[4];
+		String[] tables = { "properties", "clients", "viewings", "deals" };
+		Connection conn = DBConnection.getConnection();
+		if (conn == null) {
+			return counts;
+		}
+		try {
+			for (int i = 0; i < tables.length; i++) {
+				// the table names come from the array above, never from typed text
+				PreparedStatement ps = conn.prepareStatement("SELECT COUNT(*) FROM " + tables[i]
+						+ " t JOIN agents a ON t.agent_id = a.agent_id WHERE a.user_id = ?");
+				ps.setInt(1, userId);
+				ResultSet rs = ps.executeQuery();
+				if (rs.next()) {
+					counts[i] = rs.getInt(1);
+				}
+			}
+		} catch (SQLException e) {
+			printError("Count agent records", e);
+		} finally {
+			close(conn);
+		}
+		return counts;
+	}
+
+	@Override
+	public int countCreatedAccounts(int userId) {
+		Connection conn = DBConnection.getConnection();
+		if (conn == null) {
+			return 0;
+		}
+		try {
+			PreparedStatement ps = conn.prepareStatement("SELECT COUNT(*) FROM users WHERE created_by = ?");
+			ps.setInt(1, userId);
+			ResultSet rs = ps.executeQuery();
+			if (rs.next()) {
+				return rs.getInt(1);
+			}
+		} catch (SQLException e) {
+			printError("Count created accounts", e);
+		} finally {
+			close(conn);
+		}
+		return 0;
 	}
 
 	// ---------------- agent profiles ----------------
