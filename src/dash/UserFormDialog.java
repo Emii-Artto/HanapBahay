@@ -81,6 +81,9 @@ public class UserFormDialog extends JDialog {
 		txtConfirm.setToolTipText("Type the password again");
 		txtConfirm.setBounds(230, 130, 190, 34);
 		contentPanel.add(txtConfirm);
+		// an eye inside each password field shows or hides what was typed
+		txtPassword.addEyeButton(contentPanel);
+		txtConfirm.addEyeButton(contentPanel);
 
 		JLabel lblConfirmHint = new JLabel("Left: password      Right: type it again");
 		lblConfirmHint.setFont(Theme.SMALL);
