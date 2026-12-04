@@ -36,6 +36,7 @@ public class AdminDashboard extends JFrame {
 	private JLabel lblPageSubtitle; // a short line under the title, from the open page
 	private JLabel lblAdminName;
 	private JLabel lblAdminRole;
+	private JLabel lblPanel; // "OWNER PANEL" or "ADMIN PANEL" under the logo
 	private NavButton btnOverview;
 	private NavButton btnUsers;
 	private NavButton btnReports;
@@ -77,7 +78,7 @@ public class AdminDashboard extends JFrame {
 		lblLogo.setBounds(18, 22, 210, 34);
 		pnlNav.add(lblLogo);
 
-		JLabel lblPanel = new JLabel("ADMIN PANEL");
+		lblPanel = new JLabel("ADMIN PANEL");
 		lblPanel.setFont(Theme.SMALL);
 		lblPanel.setForeground(Theme.MUTED);
 		lblPanel.setBounds(54, 54, 170, 16);
@@ -225,6 +226,8 @@ public class AdminDashboard extends JFrame {
 		setTitle("HanapBahay - " + user.getRoleLabel());
 		lblAdminName.setText("● " + user.getUsername());
 		lblAdminRole.setText(user.isOwner() ? "Owner (highest authority)" : "Administrator");
+		lblPanel.setText(user.isOwner() ? "OWNER PANEL" : "ADMIN PANEL");
+		overviewPanel.setOwner(user.isOwner());
 		usersPanel.setActor(user);
 		reportsPanel.setAgent(null); // null = all agents
 		openSection("Overview");

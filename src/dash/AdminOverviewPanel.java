@@ -24,6 +24,7 @@ public class AdminOverviewPanel extends JPanel implements DashboardSection {
 	private StatCard cardViewings;
 	private StatCard cardDeals;
 	private AppTable table;
+	private String pageTitle = "Admin Overview"; // "Owner Overview" when the Owner logs in
 
 	public AdminOverviewPanel() {
 		setBackground(Theme.DARK);
@@ -83,7 +84,12 @@ public class AdminOverviewPanel extends JPanel implements DashboardSection {
 
 	@Override
 	public String getPageTitle() {
-		return "Admin Overview";
+		return pageTitle;
+	}
+
+	/** The Owner sees "Owner Overview", an Admin sees "Admin Overview". */
+	public void setOwner(boolean owner) {
+		pageTitle = owner ? "Owner Overview" : "Admin Overview";
 	}
 
 	@Override
