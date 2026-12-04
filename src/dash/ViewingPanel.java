@@ -93,6 +93,15 @@ public class ViewingPanel extends JPanel implements DashboardSection {
 		});
 		pnlButtons.add(btnCancelled);
 
+		AppButton btnDelete = new AppButton("Delete", NavIcon.DELETE);
+		btnDelete.setForeground(Theme.RED);
+		btnDelete.addActionListener(new ActionListener() {
+			public void actionPerformed(ActionEvent e) {
+				deleteSelected();
+			}
+		});
+		pnlButtons.add(btnDelete);
+
 		AppButton btnSchedule = new AppButton("Schedule viewing");
 		btnSchedule.setIcon(new NavIcon(NavIcon.PLUS));
 		btnSchedule.addActionListener(new ActionListener() {
@@ -109,7 +118,7 @@ public class ViewingPanel extends JPanel implements DashboardSection {
 		tableModel = new ReadOnlyTableModel(
 				new String[] { "Date", "Time", "Client", "Property", "Payment Plan", "Status" });
 		table.setModel(tableModel);
-		table.dimUntilSelected(new AppButton[] { btnCompleted, btnCancelled });
+		table.dimUntilSelected(new AppButton[] { btnCompleted, btnCancelled, btnDelete });
 		scrollTable.setViewportView(table);
 	}
 
@@ -171,6 +180,39 @@ public class ViewingPanel extends JPanel implements DashboardSection {
 		ViewingService service = AppContext.viewingService();
 		if (service.updateStatus(agentId(), shown.get(row).getViewingId(), newStatus)) {
 			refresh();
+		} else {
+			JOptionPane.showMessageDialog(this, service.getMessage(), getPageTitle(), JOptionPane.WARNING_MESSAGE);
+		}
+	}
+
+	/**
+	 * Deletes the selected viewing, but only after a second check: the agent must answer
+	 * "Yes, delete it" in a confirm box. "No, keep it" is the default, so pressing Enter is safe.
+	 */
+	private void deleteSelected() {
+		int row = table.getSelectedRow();
+		if (row < 0) {
+			JOptionPane.showMessageDialog(this, "Please select a viewing in the table first.", getPageTitle(),
+					JOptionPane.WARNING_MESSAGE);
+			return;
+		}
+		Viewing selected = shown.get(row);
+		String question = "Do you really want to delete this viewing?\n\n"
+				+ "Client:  " + tableModel.getValueAt(row, 2) + "\n"
+				+ "Property:  " + tableModel.getValueAt(row, 3) + "\n"
+				+ "Date and time:  " + selected.getViewingDate() + " at " + selected.getViewingTime() + "\n"
+				+ "Status:  " + tableModel.getValueAt(row, 5) + "\n\n"
+				+ "This cannot be undone.";
+		String[] choices = { "Yes, delete it", "No, keep it" };
+		int answer = JOptionPane.showOptionDialog(this, question, "Delete Viewing", JOptionPane.YES_NO_OPTION,
+				JOptionPane.WARNING_MESSAGE, null, choices, choices[1]);
+		if (answer != 0) { // 0 = "Yes, delete it"; "No" or closing the box keeps the viewing
+			return;
+		}
+		ViewingService service = AppContext.viewingService();
+		if (service.deleteViewing(agentId(), selected.getViewingId())) {
+			refresh();
+			JOptionPane.showMessageDialog(this, service.getMessage(), getPageTitle(), JOptionPane.INFORMATION_MESSAGE);
 		} else {
 			JOptionPane.showMessageDialog(this, service.getMessage(), getPageTitle(), JOptionPane.WARNING_MESSAGE);
 		}

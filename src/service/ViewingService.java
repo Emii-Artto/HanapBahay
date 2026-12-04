@@ -94,4 +94,26 @@ public class ViewingService extends BaseService {
 		message = "Viewing marked as " + newStatus.toLowerCase() + ".";
 		return true;
 	}
+
+	/**
+	 * Deletes a viewing the agent added by mistake. An agent can only delete their own
+	 * viewings. The page asks "Do you really want to delete this?" before calling this.
+	 */
+	public boolean deleteViewing(int agentId, int viewingId) {
+		Viewing viewing = viewingDAO.findById(viewingId);
+		if (viewing == null) {
+			message = "That viewing was not found. It may have been deleted already.";
+			return false;
+		}
+		if (agentId != 0 && viewing.getAgentId() != agentId) {
+			message = "You can only delete your own viewings.";
+			return false;
+		}
+		if (!viewingDAO.delete(viewingId)) {
+			message = "Cannot delete the viewing. Please check the database connection.";
+			return false;
+		}
+		message = "The viewing on " + viewing.getViewingDate() + " at " + viewing.getViewingTime() + " was deleted.";
+		return true;
+	}
 }
