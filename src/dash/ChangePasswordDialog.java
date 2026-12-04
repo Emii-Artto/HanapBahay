@@ -1,12 +1,16 @@
 package dash;
 
+import java.awt.Cursor;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 
+import javax.swing.BorderFactory;
+import javax.swing.JButton;
 import javax.swing.JDialog;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
+import javax.swing.border.EmptyBorder;
 
 import hanapbahay.AppContext;
 import model.User;
@@ -92,6 +96,37 @@ public class ChangePasswordDialog extends JDialog {
 		btnSave.setBounds(302, 316, 98, 40);
 		contentPanel.add(btnSave);
 		getRootPane().setDefaultButton(btnSave);
+
+		// an eye inside each password field shows or hides what was typed
+		addEyeButton(txtCurrent);
+		addEyeButton(txtNew);
+		addEyeButton(txtConfirm);
+	}
+
+	/**
+	 * Puts an eye button inside the right side of a password field, like on the login screen.
+	 * Clicking it shows the password; clicking again hides it.
+	 */
+	private void addEyeButton(final AppPasswordField field) {
+		final JButton btnEye = new JButton(new NavIcon(NavIcon.EYE_OFF, 18, Theme.MUTED));
+		btnEye.setToolTipText("Show password");
+		btnEye.setContentAreaFilled(false);
+		btnEye.setBorderPainted(false);
+		btnEye.setFocusable(false);
+		btnEye.setCursor(new Cursor(Cursor.HAND_CURSOR));
+		btnEye.addActionListener(new ActionListener() {
+			public void actionPerformed(ActionEvent e) {
+				boolean hidden = field.getEchoChar() != 0;
+				field.setEchoChar(hidden ? (char) 0 : '•');
+				btnEye.setIcon(new NavIcon(hidden ? NavIcon.EYE : NavIcon.EYE_OFF, 18, Theme.MUTED));
+				btnEye.setToolTipText(hidden ? "Hide password" : "Show password");
+			}
+		});
+		// room on the right of the field so the text does not run under the eye
+		field.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(Theme.CARD_BORDER),
+				new EmptyBorder(6, 10, 6, 40)));
+		btnEye.setBounds(field.getX() + field.getWidth() - 38, field.getY(), 34, field.getHeight());
+		contentPanel.add(btnEye, 0); // index 0 = drawn on top of the field
 	}
 
 	/** firstLogin = true when the account still has a temporary password. */
