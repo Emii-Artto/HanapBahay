@@ -39,6 +39,8 @@ public class PropertyFormDialog extends JDialog {
 	private AppTextField txtFloorArea;
 	private AppComboBox<String> cboStatus;
 	private JLabel lblPhotos;
+	private AppButton btnClearPhotos;
+	private static File lastFolder; // the photo chooser opens where the last photos were
 	private ArrayList<PaymentMethod> paymentMethods = new ArrayList<PaymentMethod>(); // one per tick box
 	private ArrayList<JCheckBox> paymentBoxes = new ArrayList<JCheckBox>();
 
@@ -162,8 +164,8 @@ public class PropertyFormDialog extends JDialog {
 			paymentBoxes.add(chkMethod);
 		}
 
-		CaptionLabel lblPhotoCaption = new CaptionLabel("Photos (max 4)");
-		lblPhotoCaption.setBounds(24, 402, 220, 16);
+		CaptionLabel lblPhotoCaption = new CaptionLabel("Photos (max 4, click again to add more)");
+		lblPhotoCaption.setBounds(24, 402, 456, 16);
 		contentPanel.add(lblPhotoCaption);
 
 		AppButton btnChoosePhotos = new AppButton("Choose photos...", NavIcon.PHOTO);
@@ -178,8 +180,19 @@ public class PropertyFormDialog extends JDialog {
 		lblPhotos = new JLabel("No photos chosen");
 		lblPhotos.setFont(Theme.BODY);
 		lblPhotos.setForeground(Theme.MUTED);
-		lblPhotos.setBounds(206, 422, 274, 36);
+		lblPhotos.setBounds(206, 422, 192, 36);
 		contentPanel.add(lblPhotos);
+
+		btnClearPhotos = new AppButton("Clear", Theme.GRAY);
+		btnClearPhotos.setToolTipText("Remove the chosen photos and start again");
+		btnClearPhotos.addActionListener(new ActionListener() {
+			public void actionPerformed(ActionEvent e) {
+				clearPhotos();
+			}
+		});
+		btnClearPhotos.setBounds(406, 422, 74, 36);
+		btnClearPhotos.setVisible(false); // shown once photos are chosen
+		contentPanel.add(btnClearPhotos);
 
 		JLabel lblRequired = new JLabel("Fields with * are required.");
 		lblRequired.setFont(Theme.SMALL);
@@ -262,18 +275,69 @@ public class PropertyFormDialog extends JDialog {
 		txtFloorArea.setEnabled(!Property.VACANT_LOT.equals(type)); // a vacant lot has no building
 	}
 
+	/**
+	 * Adds photos to the list. Hold Ctrl to pick several at once, or click the button again
+	 * to add more from another folder, up to Property.MAX_PHOTOS (4).
+	 */
 	private void choosePhotos() {
-		JFileChooser chooser = new JFileChooser();
+		int already = chosenPhotos == null ? 0 : chosenPhotos.size();
+		if (already >= Property.MAX_PHOTOS) {
+			JOptionPane.showMessageDialog(this, "You already chose " + Property.MAX_PHOTOS
+					+ " photos, the most a property can have.\nClick Clear to choose different ones.", getTitle(),
+					JOptionPane.WARNING_MESSAGE);
+			return;
+		}
+		int room = Property.MAX_PHOTOS - already;
+		JFileChooser chooser = new JFileChooser(lastFolder);
+		chooser.setDialogTitle("Choose up to " + room + " more photo(s) - hold Ctrl to pick several");
 		chooser.setMultiSelectionEnabled(true);
 		chooser.setFileFilter(new FileNameExtensionFilter("Images (JPG, PNG, GIF, BMP)", "jpg", "jpeg", "png", "gif",
 				"bmp"));
-		if (chooser.showOpenDialog(this) == JFileChooser.APPROVE_OPTION) {
+		if (chooser.showOpenDialog(this) != JFileChooser.APPROVE_OPTION) {
+			return;
+		}
+		File[] files = chooser.getSelectedFiles();
+		if (files.length == 0) {
+			return;
+		}
+		lastFolder = files[0].getParentFile();
+		if (files.length > room) {
+			JOptionPane.showMessageDialog(this, "You picked " + files.length + " photos, but only " + room
+					+ " more can be added (max " + Property.MAX_PHOTOS + ").\nPlease pick fewer photos.", getTitle(),
+					JOptionPane.WARNING_MESSAGE);
+			return;
+		}
+		if (chosenPhotos == null) {
 			chosenPhotos = new ArrayList<File>();
-			File[] files = chooser.getSelectedFiles();
-			for (int i = 0; i < files.length; i++) {
+		}
+		for (int i = 0; i < files.length; i++) {
+			if (!chosenPhotos.contains(files[i])) { // the same file twice is added once
 				chosenPhotos.add(files[i]);
 			}
-			lblPhotos.setText(chosenPhotos.size() + " photo(s) chosen" + (editing == null ? "" : " (replaces the old ones)"));
+		}
+		showChosenPhotos();
+	}
+
+	// "2 of 4 photos chosen", with the file names in the tooltip
+	private void showChosenPhotos() {
+		String names = "";
+		for (int i = 0; i < chosenPhotos.size(); i++) {
+			names += (i == 0 ? "" : ", ") + chosenPhotos.get(i).getName();
+		}
+		lblPhotos.setText(chosenPhotos.size() + " of " + Property.MAX_PHOTOS + " photos chosen");
+		lblPhotos.setToolTipText(names + (editing == null ? "" : " (replaces the old photos)"));
+		btnClearPhotos.setVisible(true);
+	}
+
+	// back to no new photos (when editing: keep the current photos)
+	private void clearPhotos() {
+		chosenPhotos = null;
+		lblPhotos.setToolTipText(null);
+		btnClearPhotos.setVisible(false);
+		if (editing == null) {
+			lblPhotos.setText("No photos chosen");
+		} else {
+			lblPhotos.setText("Keeping the current " + editing.getPhotos().size() + " photo(s)");
 		}
 	}
 
