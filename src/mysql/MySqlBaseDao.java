@@ -8,7 +8,7 @@ import java.sql.SQLException;
  * Parent class of every MySQL DAO class. Holds the code they all share (INHERITANCE),
  * so each DAO does not repeat it.
  */
-public abstract class MySqlBaseDao {
+public class MySqlBaseDao {
 
 	// Closes a connection; a failure here is only printed because the work is already done
 	protected void close(Connection conn) {
